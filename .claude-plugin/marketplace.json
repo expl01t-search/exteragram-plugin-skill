@@ -1,0 +1,17 @@
+{
+  "name": "exteragram-tools",
+  "owner": {
+    "name": "expl01t-search"
+  },
+  "metadata": {
+    "description": "Tools for exteraGram plugin developers"
+  },
+  "plugins": [
+    {
+      "name": "exteragram-plugin",
+      "source": "./",
+      "description": "Skill for writing, debugging, packaging and publishing exteraGram Python plugins (.plugin and Elyx .elyx).",
+      "version": "1.0.0"
+    }
+  ]
+}

@@ -1,0 +1,12 @@
+{
+  "name": "exteragram-plugin",
+  "version": "1.0.0",
+  "description": "Skill for writing, debugging, packaging and publishing exteraGram Python plugins (.plugin and Elyx .elyx).",
+  "author": {
+    "name": "expl01t-search"
+  },
+  "homepage": "https://github.com/expl01t-search/exteragram-plugin-skill",
+  "repository": "https://github.com/expl01t-search/exteragram-plugin-skill",
+  "license": "MIT",
+  "keywords": ["exteragram", "telegram", "plugins", "android", "chaquopy", "xposed", "elyx"]
+}

@@ -1,0 +1,8 @@
+plugin_description: "Отвечает на `.hello <имя>` локализованным приветствием."
+loaded: Elyx Hello загружен
+greeting: "Привет, {name}!"
+usage: "Использование: .hello <имя>"
+settings_title: Приветствие
+enabled: Переписывать .hello
+name_label: Имя по умолчанию
+name_hint: Используется, если имя не указано

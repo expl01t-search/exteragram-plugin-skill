@@ -1,0 +1,4 @@
+metainfo: metainfo.yml
+main: src/plugin.py
+assets: assets
+strings: strings

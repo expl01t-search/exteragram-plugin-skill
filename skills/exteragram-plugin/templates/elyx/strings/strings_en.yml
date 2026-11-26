@@ -1,0 +1,8 @@
+plugin_description: "Replies to `.hello <name>` with a localized greeting."
+loaded: Elyx Hello loaded
+greeting: "Hello, {name}!"
+usage: "Usage: .hello <name>"
+settings_title: Greeting
+enabled: Rewrite .hello
+name_label: Default name
+name_hint: Used when no name is given

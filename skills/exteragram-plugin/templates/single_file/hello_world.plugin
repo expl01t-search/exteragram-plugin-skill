@@ -1,0 +1,105 @@
+from typing import Any, List
+
+from android_utils import copy_to_clipboard, run_on_ui_thread
+from base_plugin import BasePlugin, HookResult, HookStrategy, MenuItemData, MenuItemType
+from client_utils import run_on_queue
+from ui.bulletin import BulletinHelper
+from ui.settings import Divider, Header, Input, Selector, Switch, Text
+
+__id__ = "hello_world"
+__name__ = "Hello World"
+__description__ = "Rewrites `.hello <name>` and adds a message menu item that copies message info."
+__author__ = "@yourUsername"
+__version__ = "1.0.0"
+__icon__ = "exteraPlugins/1"
+__app_version__ = ">=12.5.1"
+__sdk_version__ = ">=1.4.5.0"
+__category__ = ["chats", "tools"]
+
+DEFAULT_TEMPLATE = "Hello, {name}!"
+NAME_CASES = ["As typed", "UPPER", "lower"]
+
+
+class HelloWorldPlugin(BasePlugin):
+    def __init__(self):
+        super().__init__()
+        self._menu_id = None
+        self._gen = 0
+
+    def on_plugin_load(self):
+        self._gen += 1
+        self.add_on_send_message_hook()
+        self._menu_id = self.add_menu_item(
+            MenuItemData(
+                menu_type=MenuItemType.MESSAGE_CONTEXT_MENU,
+                text="Copy message info",
+                icon="msg_info",
+                on_click=self._on_message_menu,
+            )
+        )
+        self.logger.info("loaded v%s", self.version)
+
+    def on_plugin_unload(self):
+        self._gen += 1
+        self._menu_id = None
+
+    def create_settings(self) -> List[Any]:
+        return [
+            Header(text="Greeting"),
+            Switch(key="enabled", text="Rewrite .hello", default=True, icon="msg_settings"),
+            Input(
+                key="template",
+                text="Template",
+                default=DEFAULT_TEMPLATE,
+                subtext="Use {name} where the name should appear.",
+                icon="msg_edit",
+            ),
+            Selector(key="name_case", text="Name case", default=0, items=NAME_CASES, icon="msg_list"),
+            Divider(text="Example: .hello Alice -> Hello, Alice!"),
+            Text(text="Show test bulletin", icon="msg_info", on_click=lambda view: BulletinHelper.show_success("It works")),
+        ]
+
+    def on_send_message_hook(self, account: int, params: Any) -> HookResult:
+        if not self.get_setting("enabled", True):
+            return HookResult()
+        text = getattr(params, "message", None)
+        if not isinstance(text, str):
+            return HookResult()
+        text = text.strip()
+        if text != ".hello" and not text.startswith(".hello "):
+            return HookResult()
+
+        name = text[len(".hello"):].strip()
+        if not name:
+            params.message = "Usage: .hello <name>"
+            return HookResult(strategy=HookStrategy.MODIFY, params=params)
+
+        case = int(self.get_setting("name_case", 0) or 0)
+        if case == 1:
+            name = name.upper()
+        elif case == 2:
+            name = name.lower()
+
+        template = self.get_setting("template", DEFAULT_TEMPLATE) or DEFAULT_TEMPLATE
+        try:
+            greeting = template.format(name=name)
+        except (KeyError, IndexError, ValueError):
+            greeting = DEFAULT_TEMPLATE.format(name=name)
+
+        params.message = greeting
+        return HookResult(strategy=HookStrategy.MODIFY, params=params)
+
+    def _on_message_menu(self, context: dict):
+        message = context.get("message")
+        if message is None:
+            BulletinHelper.show_error("No message in context")
+            return
+        gen = self._gen
+        info = "id=%s dialog=%s text=%r" % (message.getId(), message.getDialogId(), str(message.messageText or "")[:200])
+
+        def work():
+            if gen != self._gen:
+                return
+            run_on_ui_thread(lambda: gen == self._gen and copy_to_clipboard(info))
+
+        run_on_queue(work)

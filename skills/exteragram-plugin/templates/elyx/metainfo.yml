@@ -1,0 +1,11 @@
+id: elyx_hello
+name: Elyx Hello
+description: "{plugin_description}"
+author: "@yourUsername"
+version: "1.0.0"
+icon: exteraPlugins/1
+app_version: ">=12.5.1"
+sdk_version: ">=1.4.5.3"
+category:
+  - tools
+requirements: ""
