@@ -1,6 +1,6 @@
 ---
 name: exteragram-plugin
-description: Write, debug, package and publish exteraGram (Android Telegram client) Python plugins — single-file .plugin files and multi-file Elyx (.elyx/.eaf) archives. Covers the plugin SDK (base_plugin, client_utils, android_utils, hook_utils, ui.settings, ui.alert, ui.bulletin, file_utils, intents, log_utils, extera_utils.classes, elyx), Telegram request/update/send-message hooks, Xposed method hooks, partial hooks, MVEL hook filters, Java class proxies, settings screens, menu items, multi-account, dev server/ADB live reload and plugin repositories. Use whenever the user mentions exteraGram / Extera / AyuGram-style Python plugins, .plugin or .elyx files, BasePlugin, "плагин для экстераграма", Telegram client plugin hooks, or asks to port/fix/review such a plugin.
+description: Write, fix, review, speed up, port, package and publish exteraGram (Android Telegram client) Python plugins, both single-file .plugin files and multi-file Elyx (.elyx/.eaf) archives. Covers the plugin SDK (base_plugin, client_utils, android_utils, hook_utils, ui.settings, ui.alert, ui.bulletin, file_utils, intents, log_utils, extera_utils.classes, elyx), Telegram request/update/send-message hooks, Xposed method hooks, partial hooks, MVEL hook filters, Java class proxies, settings screens, menu items, multi-account, dev server/ADB live reload and plugin repositories. Use whenever the user mentions exteraGram / Extera plugins, .plugin or .elyx files, BasePlugin, "плагин для экстераграма", Telegram client plugin hooks, or asks to write, port, fix, improve or review such a plugin.
 ---
 
 # exteraGram plugin development
@@ -27,7 +27,39 @@ SDK builds and `.pyi` stubs: https://github.com/exteraSquad/plugins-pysdk-builds
 Always declare the oldest `__app_version__` / `__sdk_version__` you actually
 tested the used APIs on. Never invent API names: if unsure, check
 `references/sdk-api.md` (from the official 1.4.6.5 stubs) or tell the user it
-needs verification on device.
+needs verification on device. What to rely on, in which order, and what not to
+borrow from (Telethon, Pyrogram, Bot API, other clients): `references/sources.md`.
+
+## Start from the task
+
+| Request | Workflow in `references/workflows.md` |
+|---|---|
+| New plugin from an idea | Write a new plugin |
+| Error, crash, "does nothing" | Fix a broken plugin (triage table first) |
+| "Make it better / faster", code review | Improve or review a plugin |
+| Old code, `self.log`, `__min_version__` | Port to the current SDK |
+| Needs assets, translations, several modules | Convert a single file to Elyx |
+| Catalog, channel, GitHub | Publish |
+
+## What a plugin must have
+
+* Static metadata: `__id__`, `__name__`, `__version__`, `__description__`,
+  `__author__`, `__app_version__`, `__sdk_version__`, `__category__`
+  (or the same keys in Elyx `metainfo.yml`).
+* Exactly one `BasePlugin` subclass (the Elyx entry module holds it).
+* Registration of every hook and menu item in `on_plugin_load`.
+* A `HookResult` on every path of every event hook.
+* `create_settings()` with a default for every key the code reads, when the
+  plugin has options.
+* Cleanup in `on_plugin_unload` for anything the host does not remove.
+
+## What a plugin must not have
+
+Computed metadata, unregistered hooks, blocking calls on the UI thread or in
+hooks, view changes off the UI thread, replies without `account`, unfiltered
+hooks on per-frame Java methods, unsigned colour literals passed to Java,
+work at import time, secrets, obfuscation, `print`, Telethon/Pyrogram/asyncio
+code. Each one with the fix: `references/anti-patterns.md`.
 
 ## Step 1: pick the format
 
@@ -88,6 +120,8 @@ Which reference to open for the task:
 | Dev server, ADB live reload, debugger, ElyxBuilder, publishing to a repository | `references/dev-workflow.md` |
 | Exact signatures from the official stubs | `references/sdk-api.md` |
 | Real-world traps (int overflow, R8, hot hooks, analyzer…) | `references/pitfalls.md` (read it before writing any Java hook or UI code) |
+| Mistakes to avoid, with fixes | `references/anti-patterns.md` |
+| Which docs and sources to trust, docs page map | `references/sources.md` |
 
 ## Hard rules (violations = broken plugins)
 
@@ -130,7 +164,8 @@ Which reference to open for the task:
 * Python 3.11 syntax: `python scripts/check_plugin.py <file.plugin|elyx dir>`
   (static checks: metadata, id rules, BasePlugin subclass, unregistered hooks,
   missing `HookResult`, f-strings in logger calls, blocking calls in hooks,
-  >0x7FFFFFFF int literals near Java calls, Elyx refmap/metainfo/strings).
+  >0x7FFFFFFF int literals near Java calls, Telethon/Pyrogram/asyncio imports,
+  factories inside `create_settings`, Elyx refmap/metainfo/strings).
 * Build Elyx: `python scripts/build_elyx.py <project_dir> <out.elyx>` (puts
   `refmap.yml` at the archive root, skips caches, validates YAML/paths/syntax).
 * You cannot run the plugin off-device. Tell the user exactly what to test on

@@ -143,7 +143,7 @@ $ check_plugin.py ghost_mode.plugin
 ```mermaid
 flowchart LR
     Q([запрос]) --> S[SKILL.md<br/>правила и маршрутизация]
-    S --> R[(12 справочников)]
+    S --> R[(15 справочников)]
     S --> T[шаблоны<br/>.plugin · Elyx]
     R & T --> C[код]
     C --> K{check_plugin.py}
@@ -152,12 +152,17 @@ flowchart LR
     B --> P[build_index.py<br/>каталог]
 ```
 
-Агент начинает с `SKILL.md`. Там описан выбор формата (`.plugin` или Elyx),
-11 жёстких правил и таблица «какой справочник открыть под задачу». Агент
-открывает только нужные справочники и не тратит на остальные контекст.
+Агент начинает с `SKILL.md`. Там описано, с какого сценария начать (написать,
+починить, улучшить, перенести, опубликовать), что в плагине обязательно и
+чего в нём быть не должно, выбор формата, 11 жёстких правил и таблица «какой
+справочник открыть под задачу». Агент открывает только нужные справочники и
+не тратит на остальные контекст.
 
 | Справочник | О чём |
 |---|---|
+| `workflows.md` | пошаговые сценарии: написать, починить (таблица симптомов), ревью, перенос на новый SDK, перевод в Elyx, публикация |
+| `anti-patterns.md` | как писать не надо: ошибка и исправление для метаданных, хуков, потоков, настроек, Elyx |
+| `sources.md` | на что опираться и в каком порядке, чем не пользоваться (Telethon, Pyrogram, Bot API), карта всех страниц документации |
 | `plugin-class.md` | жизненный цикл, TL-хуки, `HookResult`, меню, `stop_event`, `register_cleanup` |
 | `settings-ui.md` | `Switch`, `Selector`, `Input`, `Custom`, `SimpleSettingFactory`, вложенные страницы |
 | `client-utils.md` | очереди, TL-запросы, `send_*`, контроллеры, мультиаккаунт |
@@ -177,7 +182,7 @@ flowchart LR
 
 | Скрипт | Что делает |
 |---|---|
-| `check_plugin.py` | линтер для `.plugin`, папки Elyx или архива: метаданные, `id`, незарегистрированные хуки, ветки без `HookResult`, блокирующие вызовы в хуках, int32-литералы, `refmap` и строки |
+| `check_plugin.py` | линтер для `.plugin`, папки Elyx или архива: метаданные, `id`, незарегистрированные хуки, ветки без `HookResult`, блокирующие вызовы в хуках, int32-литералы, импорты Telethon/Pyrogram/asyncio, фабрики настроек внутри `create_settings`, `refmap` и строки |
 | `build_elyx.py` | собирает `.elyx`: `refmap.yml` в корне, явные каталоги, без `.git` и кэшей; перед сборкой запускает чекер |
 | `build_index.py` | генерирует `extera-plugins.json` с sha256, размером и `updated_at` |
 | `devserver_client.py` | `ping`, `plugins`, `write`, `reload`, `elyx-push` через `adb forward tcp:42690` |
@@ -194,7 +199,7 @@ python skills/exteragram-plugin/scripts/build_index.py . --name "My Plugins"
 ```text
 skills/exteragram-plugin/
 ├── SKILL.md
-├── references/        12 справочников
+├── references/        15 справочников
 ├── templates/
 │   ├── single_file/hello_world.plugin
 │   └── elyx/          refmap · metainfo · src/ · strings/ · assets/
@@ -251,10 +256,11 @@ plugins. With it, the agent can write new plugins, fix broken ones, speed up hot
 hooks, port code to SDK 1.4.6.5 and to Elyx, build `.elyx` archives and publish
 to plugin repositories.
 
-The skill has 12 references distilled from the official docs and the SDK stubs.
+The skill has 15 references distilled from the official docs and the SDK stubs.
 They cover the lifecycle, TL request/update/send hooks, settings UI, client
 utilities, dialogs, Xposed and partial hooks, MVEL filters, Java class proxies,
-files, intents, PIP and Elyx. `SKILL.md` adds 11 hard rules against the usual
+files, intents, PIP and Elyx, plus step-by-step workflows, an anti-pattern list
+with fixes, and a map of which sources to trust. `SKILL.md` adds 11 hard rules against the usual
 failures: unregistered hooks, missing `HookResult`, the wrong account, a blocked
 UI thread and int32 colours. The scripts are a static checker, an Elyx builder,
 a repository index generator and a dev-server client.

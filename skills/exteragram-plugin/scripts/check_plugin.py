@@ -38,6 +38,7 @@ BLOCKING = {
     ("socket", "create_connection"), ("subprocess", "run"),
 }
 LOG_METHODS = {"verbose", "debug", "info", "warning", "error", "exception"}
+FOREIGN_LIBS = {"telethon", "pyrogram", "aiogram", "telebot", "telegram", "tdlib", "pytdbot"}
 
 
 class Report:
@@ -194,13 +195,39 @@ class CodeVisitor(ast.NodeVisitor):
         self.generic_visit(node)
         self.func_stack.pop()
 
-    visit_AsyncFunctionDef = visit_FunctionDef
+    def visit_AsyncFunctionDef(self, node):
+        self.rep.warn(self.loc(node), "async def: no SDK API runs coroutines; use run_on_queue / callbacks")
+        self.visit_FunctionDef(node)
+
+    def check_module(self, mod, node):
+        root = (mod or "").split(".")[0]
+        if root in FOREIGN_LIBS:
+            self.rep.error(self.loc(node), "%s is not an exteraGram API; use client_utils / TLRPC" % root)
+        elif root == "asyncio":
+            self.rep.warn(self.loc(node), "asyncio: no SDK API runs coroutines; use run_on_queue / callbacks")
+        elif root == "elyxcore":
+            self.rep.warn(self.loc(node), "elyxcore is private; import from elyx")
+
+    def visit_Import(self, node):
+        for a in node.names:
+            self.check_module(a.name, node)
+
+    def visit_ImportFrom(self, node):
+        if not node.level:
+            self.check_module(node.module, node)
+
+    def visit_Attribute(self, node):
+        if node.attr == "MODIFY_FINAL" and dotted(node.value) in ("HookStrategy",):
+            self.rep.info(self.loc(node), "MODIFY_FINAL stops other plugins from seeing the event; MODIFY is usually enough")
+        self.generic_visit(node)
 
     def in_hook(self):
         return any(n in ALL_HOOKS for n in self.func_stack)
 
     def visit_Call(self, node):
         name = dotted(node.func) or ""
+        if name.rsplit(".", 1)[-1] == "SimpleSettingFactory" and "create_settings" in self.func_stack:
+            self.rep.warn(self.loc(node), "SimpleSettingFactory inside create_settings leaks; create it once at module level")
         if name.endswith(tuple("logger." + m for m in LOG_METHODS)) and node.args:
             if isinstance(node.args[0], ast.JoinedStr):
                 self.rep.info(self.loc(node), "f-string in logger call; use %s args (lazy formatting)")

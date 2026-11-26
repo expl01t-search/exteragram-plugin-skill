@@ -113,7 +113,8 @@ logger = get_logger(__name__)          # in helper modules
 
 * Logcat tag `plugin.<id>`: `adb logcat -s plugin.my_plugin`.
 * Default level: DEBUG when developer mode is on, INFO otherwise.
-* Use `%s` args, not f-strings (they are formatted only if the level is enabled, which matters in hooks).
+* Use `%s` args, not f-strings. `%s` args are formatted only when the level is
+  enabled; an f-string is built on every call, which costs time in hooks.
 * Wrappers: pass `stacklevel=2`. Long messages are split automatically.
 * `dump()` reads only fields, never getters, so it is safe to call.
 * Legacy `android_utils.log()` / `self.log()` still work (debug level, generic tag).
