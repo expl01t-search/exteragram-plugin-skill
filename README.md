@@ -13,8 +13,8 @@
   <a href="https://plugins.exteragram.app/docs"><img alt="SDK 1.4.6.5" src="https://img.shields.io/badge/SDK-1.4.6.5-96C4FF?style=flat-square&labelColor=0A0C1A"></a>
   <img alt="Python 3.11" src="https://img.shields.io/badge/Python-3.11-96C4FF?style=flat-square&logo=python&logoColor=white&labelColor=0A0C1A">
   <img alt="exteraGram 12.5.1+" src="https://img.shields.io/badge/exteraGram-12.5.1%2B-96C4FF?style=flat-square&logo=telegram&logoColor=white&labelColor=0A0C1A">
-  <img alt="Claude Code" src="https://img.shields.io/badge/Claude_Code-skill-ECF2FF?style=flat-square&labelColor=0A0C1A">
-  <img alt="Codex CLI" src="https://img.shields.io/badge/Codex_CLI-skill-ECF2FF?style=flat-square&labelColor=0A0C1A">
+  <img alt="Agents: Claude Code, Codex, Cursor, Copilot, Gemini and more" src="https://img.shields.io/badge/agents-Claude_·_Codex_·_Cursor_·_Copilot_·_Gemini_·_+9-ECF2FF?style=flat-square&labelColor=0A0C1A">
+  <a href="https://github.com/expl01t-search/exteragram-plugin-skill/actions/workflows/validate.yml"><img alt="validate" src="https://img.shields.io/github/actions/workflow/status/expl01t-search/exteragram-plugin-skill/validate.yml?style=flat-square&label=validate&labelColor=0A0C1A"></a>
   <a href="LICENSE"><img alt="MIT" src="https://img.shields.io/badge/license-MIT-ECF2FF?style=flat-square&labelColor=0A0C1A"></a>
 </p>
 
@@ -38,31 +38,66 @@
 
 ## Установка
 
-<table>
-<tr><td><b>Claude Code</b></td><td>
+Скилл один (`skills/exteragram-plugin/`), а способов поставить его несколько.
+Выбирай по своему инструменту.
 
-```text
-/plugin marketplace add expl01t-search/exteragram-plugin-skill
-/plugin install exteragram-plugin@exteragram-tools
-```
+### Одной командой
 
-</td></tr>
-<tr><td><b>Claude Code<br>Codex CLI<br><code>~/.agents</code></b></td><td>
+| Инструмент | Команда |
+|---|---|
+| Claude Code (плагин) | `/plugin marketplace add expl01t-search/exteragram-plugin-skill`<br>`/plugin install exteragram-plugin@exteragram-tools` |
+| Любой агент из [Skills CLI](https://skills.sh) (Claude Code, Codex, Cursor, Gemini CLI, GitHub Copilot, Windsurf, OpenCode и др.) | `npx skills add expl01t-search/exteragram-plugin-skill --global --agent '*'` |
+| pi | `pi install git:github.com/expl01t-search/exteragram-plugin-skill` |
 
-```powershell
+Без `--global` Skills CLI ставит скилл только в текущий проект. Вместо `'*'`
+можно указать одного агента, например `--agent codex`.
+
+### Установщиком из репозитория (Python 3.8+)
+
+```sh
 git clone https://github.com/expl01t-search/exteragram-plugin-skill
 cd exteragram-plugin-skill
-.\install.ps1          # или: sh install.sh   ·   цели: all | claude | codex | agents
+python install.py                          # Claude Code, Codex CLI, ~/.agents/skills
+python install.py --project ~/dev/my-plugin all   # правила для всех инструментов в проекте
+python install.py --list                   # все цели
 ```
 
-</td></tr>
-<tr><td><b>Cursor, Gemini CLI,<br>Windsurf и др.</b></td><td>
+`--project` копирует скилл в `<проект>/.agents/skills/exteragram-plugin` и
+создаёт файл правил для каждого инструмента. Правило коротко повторяет главные
+требования и отправляет агента в `SKILL.md`. В общие файлы (`AGENTS.md`,
+`GEMINI.md`, `.rules`, `.junie/guidelines.md`) установщик дописывает блок между
+метками и при повторном запуске обновляет его, ничего не дублируя.
 
-Положи репозиторий в проект. Агент прочитает `AGENTS.md`, и тот направит его
-в скилл.
+| Цель | Инструмент | Куда |
+|---|---|---|
+| `claude` / `claude-project` | Claude Code | `~/.claude/skills/` / `.claude/skills/` |
+| `codex` / `codex-project` | Codex CLI и агенты с `AGENTS.md` | `~/.codex/skills/` / `AGENTS.md` |
+| `agents` | агенты, читающие общую папку | `~/.agents/skills/` |
+| `cursor` | Cursor | `.cursor/rules/exteragram-plugin.mdc` |
+| `copilot` | GitHub Copilot | `.github/instructions/exteragram-plugin.instructions.md` |
+| `windsurf` | Windsurf | `.windsurf/rules/exteragram-plugin.md` |
+| `gemini` | Gemini CLI | `GEMINI.md` |
+| `cline` | Cline | `.clinerules/exteragram-plugin.md` |
+| `roo` | Roo Code | `.roo/rules/exteragram-plugin.md` |
+| `kilo` | Kilo Code | `.kilocode/rules/exteragram-plugin.md` |
+| `continue` | Continue | `.continue/rules/exteragram-plugin.md` |
+| `amazonq` | Amazon Q Developer | `.amazonq/rules/exteragram-plugin.md` |
+| `junie` | JetBrains Junie | `.junie/guidelines.md` |
+| `zed` | Zed | `.rules` |
 
-</td></tr>
-</table>
+На Windows те же команды запускает `.\install.ps1`, на macOS и Linux `sh install.sh`.
+
+### Вручную
+
+Готовые файлы лежат в [последнем релизе](https://github.com/expl01t-search/exteragram-plugin-skill/releases/latest):
+
+| Файл | Для чего |
+|---|---|
+| `exteragram-plugin.zip` | Claude.ai и Claude Desktop: Settings → Capabilities → Skills → загрузить ZIP. Для любого агента со скиллами: распаковать в его папку скиллов (`~/.claude/skills/`, `~/.codex/skills/` и т.п.) |
+| `exteragram-plugin.md` | весь скилл одним файлом: для ChatGPT (проект или GPT, файл знаний), Gemini Gems, проектов Claude.ai, Perplexity Spaces, а также `aider --read exteragram-plugin.md` |
+
+Для агента без скиллов и правил хватит одной строки в его системных
+инструкциях: «Для плагинов exteraGram следуй файлу `exteragram-plugin.md`».
 
 Скилл подключается сам, когда в запросе есть exteraGram, `.plugin`, `.elyx`,
 `BasePlugin` или «плагин для экстераграма».
@@ -203,10 +238,15 @@ skills/exteragram-plugin/
 ├── templates/
 │   ├── single_file/hello_world.plugin
 │   └── elyx/          refmap · metainfo · src/ · strings/ · assets/
-└── scripts/           check_plugin · build_elyx · build_index · devserver_client
-.claude-plugin/        маркетплейс Claude Code
-AGENTS.md              для агентов без поддержки SKILL.md
-install.ps1, install.sh
+├── scripts/           check_plugin · build_elyx · build_index · devserver_client
+└── agents/openai.yaml карточка для агентов OpenAI (Codex)
+.claude-plugin/        плагин и маркетплейс Claude Code
+.cursor-plugin/        плагин Cursor
+package.json           пакет pi
+AGENTS.md              инструкции для агентов, читающих AGENTS.md
+install.py             установщик для 16 целей (+ обёртки install.ps1, install.sh)
+tools/                 validate.py (проверка пакета), build_dist.py (ZIP и единый .md)
+.github/workflows/     проверка на каждый push, релиз по тегу v*
 assets/                обложка
 ```
 </details>
@@ -218,7 +258,7 @@ assets/                обложка
 | SDK | 1.4.6.5 beta (ноябрь 2026), 1.4.6.4 stable |
 | exteraGram | 12.5.1+ (partial hooks и `IntentsManager` требуют более новых сборок, это описано в справочниках) |
 | Python на устройстве | 3.11 |
-| Агенты | Claude Code, Codex CLI, агенты с `SKILL.md` или `AGENTS.md` |
+| Агенты | скиллы: Claude Code, Codex CLI, Claude.ai, pi и всё, что ставит Skills CLI; правила: Cursor, Copilot, Windsurf, Gemini CLI, Cline, Roo, Kilo, Continue, Amazon Q, Junie, Zed; любой чат через единый `.md` |
 
 ## FAQ
 
@@ -265,12 +305,24 @@ failures: unregistered hooks, missing `HookResult`, the wrong account, a blocked
 UI thread and int32 colours. The scripts are a static checker, an Elyx builder,
 a repository index generator and a dev-server client.
 
-```text
+Install it in any agent:
+
+```sh
+# Claude Code plugin
 /plugin marketplace add expl01t-search/exteragram-plugin-skill
 /plugin install exteragram-plugin@exteragram-tools
+
+# Any agent supported by the Skills CLI (Codex, Cursor, Gemini CLI, Copilot, Windsurf, ...)
+npx skills add expl01t-search/exteragram-plugin-skill --global --agent '*'
+
+# From a clone: global skill folders, or rule files for 13 tools in one project
+python install.py
+python install.py --project path/to/project all
 ```
 
-Or clone the repo and run `install.ps1` / `install.sh` to copy the skill into
-`~/.claude/skills`, `~/.codex/skills` and `~/.agents/skills`.
+For manual installs, the [latest release](https://github.com/expl01t-search/exteragram-plugin-skill/releases/latest)
+has `exteragram-plugin.zip` (upload to Claude.ai, or unzip into any skills
+folder) and `exteragram-plugin.md`, the whole skill in one file for ChatGPT,
+Gemini, Claude Projects or `aider --read`.
 
 <p align="center"><sub>MIT · not affiliated with exteraSquad</sub></p>

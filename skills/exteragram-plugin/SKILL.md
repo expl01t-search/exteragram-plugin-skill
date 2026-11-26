@@ -1,6 +1,9 @@
 ---
 name: exteragram-plugin
 description: Write, fix, review, speed up, port, package and publish exteraGram (Android Telegram client) Python plugins, both single-file .plugin files and multi-file Elyx (.elyx/.eaf) archives. Covers the plugin SDK (base_plugin, client_utils, android_utils, hook_utils, ui.settings, ui.alert, ui.bulletin, file_utils, intents, log_utils, extera_utils.classes, elyx), Telegram request/update/send-message hooks, Xposed method hooks, partial hooks, MVEL hook filters, Java class proxies, settings screens, menu items, multi-account, dev server/ADB live reload and plugin repositories. Use whenever the user mentions exteraGram / Extera plugins, .plugin or .elyx files, BasePlugin, "плагин для экстераграма", Telegram client plugin hooks, or asks to write, port, fix, improve or review such a plugin.
+license: MIT
+metadata:
+  version: "1.1.0"
 ---
 
 # exteraGram plugin development

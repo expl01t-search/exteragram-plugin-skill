@@ -7,3 +7,4 @@ builds/
 .idea/
 .vscode/
 .venv/
+dist/

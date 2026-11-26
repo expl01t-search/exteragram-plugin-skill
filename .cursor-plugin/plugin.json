@@ -1,0 +1,12 @@
+{
+  "name": "exteragram-plugin",
+  "description": "Write, fix, review, speed up, port, package and publish exteraGram (Android Telegram client) Python plugins.",
+  "version": "1.1.0",
+  "author": {
+    "name": "expl01t-search"
+  },
+  "homepage": "https://github.com/expl01t-search/exteragram-plugin-skill",
+  "repository": "https://github.com/expl01t-search/exteragram-plugin-skill",
+  "license": "MIT",
+  "keywords": ["exteragram", "telegram", "plugins", "android", "python", "xposed", "elyx"]
+}

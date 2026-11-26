@@ -1,0 +1,4 @@
+interface:
+  display_name: "exteraGram plugins"
+  short_description: "Write, fix and package exteraGram Python plugins"
+  default_prompt: "Use $exteragram-plugin to write or fix an exteraGram plugin and check it with the bundled checker."

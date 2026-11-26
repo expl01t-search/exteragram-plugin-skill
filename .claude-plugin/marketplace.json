@@ -1,7 +1,9 @@
 {
+  "$schema": "https://json.schemastore.org/claude-code-marketplace.json",
   "name": "exteragram-tools",
   "owner": {
-    "name": "expl01t-search"
+    "name": "expl01t-search",
+    "url": "https://github.com/expl01t-search"
   },
   "metadata": {
     "description": "Tools for exteraGram plugin developers"
@@ -10,8 +12,10 @@
     {
       "name": "exteragram-plugin",
       "source": "./",
-      "description": "Skill for writing, debugging, packaging and publishing exteraGram Python plugins (.plugin and Elyx .elyx).",
-      "version": "1.0.0"
+      "description": "Write, fix, review, speed up, port, package and publish exteraGram (Android Telegram client) Python plugins.",
+      "version": "1.1.0",
+      "license": "MIT",
+      "keywords": ["exteragram", "telegram", "plugins", "python", "elyx"]
     }
   ]
 }

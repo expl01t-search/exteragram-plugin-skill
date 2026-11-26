@@ -1,0 +1,11 @@
+{
+  "name": "exteragram-plugin-skill",
+  "private": true,
+  "description": "Write, fix, review, speed up, port, package and publish exteraGram (Android Telegram client) Python plugins.",
+  "license": "MIT",
+  "repository": "github:expl01t-search/exteragram-plugin-skill",
+  "keywords": ["pi-package", "agent-skill", "exteragram"],
+  "pi": {
+    "skills": ["./skills/exteragram-plugin"]
+  }
+}
