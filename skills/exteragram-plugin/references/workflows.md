@@ -7,7 +7,10 @@ Pick the one that matches the request. Each ends with what to hand back.
 1. Ask only what changes the design: which screen or event, single file or Elyx
    (assets, translations, several modules), target app/SDK version if the user
    knows it. Otherwise default to single file, `__app_version__ = ">=12.5.1"`,
-   `__sdk_version__ = ">=1.4.5.0"`.
+   `__sdk_version__ = ">=1.4.5.0"` (the first SDK with `account=` and
+   `self.client()`). For Elyx use `sdk_version: ">=1.4.5.3"`, as in the official
+   Elyx metainfo example. Raise either one to the oldest SDK that has every API
+   you use (partial hooks: `>=1.4.6.4`).
 2. Find the mechanism, cheapest first:
    * outgoing text → `on_send_message_hook`;
    * Telegram request or update → `add_hook` + `pre_request_hook` /

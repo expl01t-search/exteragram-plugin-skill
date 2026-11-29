@@ -40,7 +40,15 @@ class P(BasePlugin):
 ```
 
 **A branch that returns nothing [checker].** Every path of a hook returns a
-`HookResult`; end the method with `return HookResult()`.
+`HookResult`; end the method with `return HookResult()`. An `if` with no `else`
+as the last statement is the usual case:
+
+```python
+def pre_request_hook(self, name, account, req):
+    if name == "TL_messages_setTyping":
+        return HookResult(strategy=HookStrategy.CANCEL)
+    # every other request falls through and returns None
+```
 
 **Assuming `params.message` is text.** Media sends pass `None`.
 Check `isinstance(getattr(params, "message", None), str)`.
@@ -72,7 +80,8 @@ else:
 
 ## Threads and accounts
 
-**Blocking work in a hook or click handler [checker for `time.sleep`, `requests.*`].**
+**Blocking work in a hook or click handler [checker for `time.sleep`, `requests.*`
+in a hook and in methods/functions the hook calls directly].**
 
 ```python
 def on_send_message_hook(self, account, params):
@@ -168,10 +177,13 @@ the version in the wheel name.
 
 ## Security and distribution
 
-**Hiding code from the install-time analyzer.** Obfuscation, `exec` of
-downloaded code, DEX or native loading, and tampering with other plugins are
-reported to the user and break trust. Keep the code readable and explain why
-MVEL or network access is needed.
+**Hiding code from the install-time analyzer [checker for `exec`/`eval`/`compile`/`__import__`,
+`getattr`/`setattr` with a computed name, DEX class loaders, `System.loadLibrary`, `ctypes`].**
+Obfuscation, `exec` of downloaded code, DEX or native loading, and tampering
+with other plugins are reported to the user and break trust. Keep the code
+readable and explain why MVEL or network access is needed. A computed
+`getattr(obj, name)` shows up as dynamic attribute access; use a literal name
+or a dict of handlers.
 
 **Secrets in the source.** API keys and tokens in a `.plugin` are public to
 anyone who installs it. Ask the user for them in settings instead.

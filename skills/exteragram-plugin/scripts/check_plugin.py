@@ -6,6 +6,11 @@ Usage:
     python check_plugin.py path/to/elyx_project_dir
     python check_plugin.py path/to/archive.elyx
 
+Checks are static (ast only, nothing is executed): metadata, id rules, hook
+registration, hook paths that end without HookResult, blocking calls in hooks
+and in helpers a hook calls directly, int32 literals, foreign Telegram libs,
+code the install-time analyzer reports, Elyx refmap/metainfo/strings.
+
 Exit code 1 when errors are found. Needs Python 3.10+; PyYAML is optional
 (used for Elyx refmap/metainfo/strings when available).
 """
@@ -39,6 +44,10 @@ BLOCKING = {
 }
 LOG_METHODS = {"verbose", "debug", "info", "warning", "error", "exception"}
 FOREIGN_LIBS = {"telethon", "pyrogram", "aiogram", "telebot", "telegram", "tdlib", "pytdbot"}
+DYNAMIC_CODE = {"exec", "eval", "compile", "__import__"}
+DYNAMIC_ATTR = {"getattr", "setattr", "delattr"}
+NATIVE_CALLS = {"System.load", "System.loadLibrary"}
+FUNC_NODES = (ast.FunctionDef, ast.AsyncFunctionDef)
 
 
 class Report:
@@ -182,22 +191,118 @@ def check_category(cat, where, rep):
             rep.warn(where, "unknown category %r (valid: %s)" % (c, ", ".join(sorted(CATEGORIES))))
 
 
+def always_exits(stmts):
+    """True when this statement list can't run off its end (every path returns or raises)."""
+    return any(stmt_exits(s) for s in stmts)
+
+
+def stmt_exits(s):
+    if isinstance(s, (ast.Return, ast.Raise)):
+        return True
+    if isinstance(s, ast.If):
+        return always_exits(s.body) and always_exits(s.orelse)
+    if isinstance(s, (ast.With, ast.AsyncWith)):
+        return always_exits(s.body)
+    if isinstance(s, (ast.Try, getattr(ast, "TryStar", ast.Try))):
+        if always_exits(s.finalbody):
+            return True
+        return (always_exits(s.body) or always_exits(s.orelse)) and all(always_exits(h.body) for h in s.handlers)
+    if isinstance(s, getattr(ast, "Match", ())):
+        has_default = any(isinstance(c.pattern, ast.MatchAs) and c.pattern.pattern is None and c.guard is None
+                          for c in s.cases)
+        return has_default and all(always_exits(c.body) for c in s.cases)
+    if isinstance(s, ast.While):
+        return isinstance(s.test, ast.Constant) and bool(s.test.value) and not loop_breaks(s.body)
+    return False
+
+
+def loop_breaks(stmts):
+    """True when a `break` in these statements leaves the enclosing loop (nested loops/functions excluded)."""
+    for s in stmts:
+        if isinstance(s, ast.Break):
+            return True
+        if isinstance(s, (ast.For, ast.AsyncFor, ast.While) + FUNC_NODES + (ast.ClassDef,)):
+            if isinstance(s, (ast.For, ast.AsyncFor, ast.While)) and loop_breaks(s.orelse):
+                return True
+            continue
+        for field in ("body", "orelse", "finalbody"):
+            if loop_breaks(getattr(s, field, None) or []):
+                return True
+        for h in getattr(s, "handlers", None) or []:
+            if loop_breaks(h.body):
+                return True
+        for c in getattr(s, "cases", None) or []:
+            if loop_breaks(c.body):
+                return True
+    return False
+
+
+def direct_calls(fn):
+    """("self", name) / ("name", name) for calls that run synchronously in fn's own body.
+
+    Lambdas and nested defs are skipped: they are deferred (run_on_queue(lambda: ...),
+    Thread(target=...)) unless called directly, which shows up as a plain-name call.
+    """
+    out = set()
+
+    def walk(node):
+        for child in ast.iter_child_nodes(node):
+            if isinstance(child, FUNC_NODES + (ast.Lambda, ast.ClassDef)):
+                continue
+            if isinstance(child, ast.Call):
+                f = child.func
+                if isinstance(f, ast.Attribute) and isinstance(f.value, ast.Name) and f.value.id == "self":
+                    out.add(("self", f.attr))
+                elif isinstance(f, ast.Name):
+                    out.add(("name", f.id))
+            walk(child)
+
+    walk(fn)
+    return out
+
+
+def hook_reach(tree):
+    """Map id(function node) -> hook name, for hooks and the helpers they call synchronously."""
+    module_funcs = {n.name: n for n in tree.body if isinstance(n, FUNC_NODES)}
+    reach = {}
+    for cls in (n for n in tree.body if isinstance(n, ast.ClassDef) and "BasePlugin" in base_names(n)):
+        methods = {f.name: f for f in cls.body if isinstance(f, FUNC_NODES)}
+        stack = [(methods[h], h) for h in sorted(ALL_HOOKS & set(methods))]
+        while stack:
+            fn, hook = stack.pop()
+            if id(fn) in reach:
+                continue
+            reach[id(fn)] = hook
+            nested = {n.name: n for n in ast.walk(fn) if isinstance(n, FUNC_NODES) and n is not fn}
+            for kind, name in direct_calls(fn):
+                target = methods.get(name) if kind == "self" else nested.get(name) or module_funcs.get(name)
+                if target is not None:
+                    stack.append((target, hook))
+    return reach
+
+
 class CodeVisitor(ast.NodeVisitor):
-    def __init__(self, where, rep, elyx):
+    def __init__(self, where, rep, elyx, reach=None):
         self.where, self.rep, self.elyx = where, rep, elyx
+        self.reach = reach or {}
         self.func_stack = []
 
     def loc(self, node):
         return "%s:%d" % (self.where, getattr(node, "lineno", 0))
 
+    def func_names(self):
+        return [getattr(n, "name", "<lambda>") for n in self.func_stack]
+
     def visit_FunctionDef(self, node):
-        self.func_stack.append(node.name)
+        self.func_stack.append(node)
         self.generic_visit(node)
         self.func_stack.pop()
 
     def visit_AsyncFunctionDef(self, node):
         self.rep.warn(self.loc(node), "async def: no SDK API runs coroutines; use run_on_queue / callbacks")
         self.visit_FunctionDef(node)
+
+    visit_Lambda = visit_FunctionDef
 
     def check_module(self, mod, node):
         root = (mod or "").split(".")[0]
@@ -207,6 +312,8 @@ class CodeVisitor(ast.NodeVisitor):
             self.rep.warn(self.loc(node), "asyncio: no SDK API runs coroutines; use run_on_queue / callbacks")
         elif root == "elyxcore":
             self.rep.warn(self.loc(node), "elyxcore is private; import from elyx")
+        elif root == "ctypes":
+            self.rep.warn(self.loc(node), "ctypes loads native code; the install-time security analyzer reports it")
 
     def visit_Import(self, node):
         for a in node.names:
@@ -215,18 +322,36 @@ class CodeVisitor(ast.NodeVisitor):
     def visit_ImportFrom(self, node):
         if not node.level:
             self.check_module(node.module, node)
+            if (node.module or "").startswith("dalvik.system") and any("ClassLoader" in a.name for a in node.names):
+                self.rep.warn(self.loc(node), "DEX class loaders are reported by the install-time security analyzer; don't load DEX")
+
+    def visit_Constant(self, node):
+        if isinstance(node.value, str) and node.value.startswith("dalvik.system.") and "ClassLoader" in node.value:
+            self.rep.warn(self.loc(node), "DEX class loaders are reported by the install-time security analyzer; don't load DEX")
 
     def visit_Attribute(self, node):
         if node.attr == "MODIFY_FINAL" and dotted(node.value) in ("HookStrategy",):
             self.rep.info(self.loc(node), "MODIFY_FINAL stops other plugins from seeing the event; MODIFY is usually enough")
         self.generic_visit(node)
 
-    def in_hook(self):
-        return any(n in ALL_HOOKS for n in self.func_stack)
+    def current_hook(self):
+        """(function name, hook name) when the innermost function runs synchronously inside a hook."""
+        if not self.func_stack:
+            return None
+        fn = self.func_stack[-1]
+        hook = self.reach.get(id(fn))
+        return (fn.name, hook) if hook else None
 
     def visit_Call(self, node):
         name = dotted(node.func) or ""
-        if name.rsplit(".", 1)[-1] == "SimpleSettingFactory" and "create_settings" in self.func_stack:
+        if name in DYNAMIC_CODE:
+            self.rep.warn(self.loc(node), "%s() runs dynamic code; the install-time security analyzer reports it" % name)
+        if name in DYNAMIC_ATTR and len(node.args) >= 2 and not (
+                isinstance(node.args[1], ast.Constant) and isinstance(node.args[1].value, str)):
+            self.rep.info(self.loc(node), "%s() with a computed name is reported by the security analyzer as dynamic attribute access; use a literal name or a dict" % name)
+        if name in NATIVE_CALLS:
+            self.rep.warn(self.loc(node), "%s loads native code; the install-time security analyzer reports it" % name)
+        if name.rsplit(".", 1)[-1] == "SimpleSettingFactory" and "create_settings" in self.func_names():
             self.rep.warn(self.loc(node), "SimpleSettingFactory inside create_settings leaks; create it once at module level")
         if name.endswith(tuple("logger." + m for m in LOG_METHODS)) and node.args:
             if isinstance(node.args[0], ast.JoinedStr):
@@ -239,10 +364,13 @@ class CodeVisitor(ast.NodeVisitor):
             self.rep.warn(self.loc(node), "use elyx.import_module for plugin-local modules")
         if name.endswith(".getDeclaredMethod") and "find_class" in ast.dump(node.func):
             self.rep.warn(self.loc(node), "find_class() returns a proxy, not java.lang.Class; use get_method()")
-        if self.in_hook():
+        hooked = self.current_hook()
+        if hooked:
             for mod, fn in BLOCKING:
-                if name == "%s.%s" % (mod, fn) or name == fn and fn in {"sleep", "urlopen"}:
-                    self.rep.warn(self.loc(node), "blocking call %s inside a hook; use run_on_queue" % name)
+                if name == "%s.%s" % (mod, fn) or (name == fn and fn in {"sleep", "urlopen"}):
+                    func, hook = hooked
+                    where = "inside a hook" if func == hook else "in %s(), which %s calls directly" % (func, hook)
+                    self.rep.warn(self.loc(node), "blocking call %s %s; use run_on_queue" % (name, where))
         javaish = (
             isinstance(node.func, ast.Attribute)
             and not (isinstance(node.func.value, ast.Name) and node.func.value.id in ("self", "cls"))
@@ -289,12 +417,12 @@ def check_plugin_class(tree, where, rep, require_class=True):
             returns = [n for n in ast.walk(fn) if isinstance(n, ast.Return)]
             if not returns:
                 rep.error("%s:%d" % (where, fn.lineno), "%s never returns a HookResult" % hname)
-            elif any(r.value is None for r in returns):
-                rep.warn("%s:%d" % (where, fn.lineno), "%s has a bare 'return'; return HookResult()" % hname)
-            if fn.body and not isinstance(fn.body[-1], (ast.Return, ast.Raise)):
-                last = fn.body[-1]
-                if not isinstance(last, ast.If) and not isinstance(last, ast.Try):
-                    rep.warn("%s:%d" % (where, fn.lineno), "%s may fall through without returning HookResult" % hname)
+            else:
+                if any(r.value is None for r in returns):
+                    rep.warn("%s:%d" % (where, fn.lineno), "%s has a bare 'return'; return HookResult()" % hname)
+                if not always_exits(fn.body):
+                    rep.warn("%s:%d" % (where, fn.lineno),
+                             "%s can reach its end without returning HookResult; end it with return HookResult()" % hname)
         if "on_plugin_unload" not in methods:
             src = ast.dump(cls)
             if any(k in src for k in ("addObserver", "registerReceiver", "Timer", "Thread", "FilesController")):
@@ -312,7 +440,7 @@ def check_single(path, rep):
     if pid and path.stem != pid:
         rep.info(where, "file name %r differs from __id__ %r (recommended: <id>.plugin)" % (path.stem, pid))
     check_plugin_class(tree, where, rep)
-    CodeVisitor(where, rep, elyx=False).visit(tree)
+    CodeVisitor(where, rep, elyx=False, reach=hook_reach(tree)).visit(tree)
 
 
 class Tree:
@@ -435,7 +563,7 @@ def check_elyx(tree_fs, label, rep):
             if any(isinstance(x, ast.Assign) and any(isinstance(tt, ast.Name) and tt.id == "__id__" for tt in x.targets)
                    for x in t.body):
                 rep.info(n, "__id__ in Elyx main is ignored; metadata comes from metainfo")
-        CodeVisitor(n, rep, elyx=True).visit(t)
+        CodeVisitor(n, rep, elyx=True, reach=hook_reach(t)).visit(t)
     if tree_fs.archive is None:
         junk = [n for n in tree_fs.names if n.split("/", 1)[0] in {".git", "builds", "__pycache__", ".venv", "venv"}]
         if junk:

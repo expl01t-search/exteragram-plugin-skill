@@ -3,7 +3,7 @@ name: exteragram-plugin
 description: Write, fix, review, speed up, port, package and publish exteraGram (Android Telegram client) Python plugins, both single-file .plugin files and multi-file Elyx (.elyx/.eaf) archives. Covers the plugin SDK (base_plugin, client_utils, android_utils, hook_utils, ui.settings, ui.alert, ui.bulletin, file_utils, intents, log_utils, extera_utils.classes, elyx), Telegram request/update/send-message hooks, Xposed method hooks, partial hooks, MVEL hook filters, Java class proxies, settings screens, menu items, multi-account, dev server/ADB live reload and plugin repositories. Use whenever the user mentions exteraGram / Extera plugins, .plugin or .elyx files, BasePlugin, "плагин для экстераграма", Telegram client plugin hooks, or asks to write, port, fix, improve or review such a plugin.
 license: MIT
 metadata:
-  version: "1.1.0"
+  version: "1.2.0"
 ---
 
 # exteraGram plugin development
@@ -129,8 +129,10 @@ Which reference to open for the task:
 ## Hard rules (violations = broken plugins)
 
 1. **Metadata is static.** Plain literal top-level constants (single-file) or
-   `metainfo.yml` (Elyx). `id`: 2 to 32 chars, ASCII letters/digits/`_`, starts with
-   a letter, never changes between versions. Bump `version` every release.
+   `metainfo.yml` (Elyx). `id`: 2 to 32 chars, never changes between versions.
+   Single-file: starts with a letter, then letters/digits/`_`/`-`. Elyx:
+   letters/digits/`_` only, no `-`. Use a letter first and no `-` so the id is valid
+   in both formats. Bump `version` every release.
 2. **Event hooks must be registered** in `on_plugin_load`:
    `self.add_hook("TL_messages_setTyping")`, `self.add_on_send_message_hook()`.
    Implementing `pre_request_hook` alone does nothing.
@@ -166,9 +168,12 @@ Which reference to open for the task:
 
 * Python 3.11 syntax: `python scripts/check_plugin.py <file.plugin|elyx dir>`
   (static checks: metadata, id rules, BasePlugin subclass, unregistered hooks,
-  missing `HookResult`, f-strings in logger calls, blocking calls in hooks,
-  >0x7FFFFFFF int literals near Java calls, Telethon/Pyrogram/asyncio imports,
-  factories inside `create_settings`, Elyx refmap/metainfo/strings).
+  hook paths that end without `HookResult`, f-strings in logger calls, blocking
+  calls in hooks and in the helpers a hook calls directly, >0x7FFFFFFF int
+  literals near Java calls, Telethon/Pyrogram/asyncio imports, factories inside
+  `create_settings`, code the install-time analyzer reports (`exec`/`eval`,
+  `getattr` with a computed name, DEX/native loading), Elyx refmap/metainfo/strings).
+  It is static: it can't follow calls into other modules or deferred callbacks.
 * Build Elyx: `python scripts/build_elyx.py <project_dir> <out.elyx>` (puts
   `refmap.yml` at the archive root, skips caches, validates YAML/paths/syntax).
 * You cannot run the plugin off-device. Tell the user exactly what to test on

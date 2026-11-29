@@ -25,8 +25,9 @@ __category__ = ["chats", "tools"]                                  # 1 string or
 
 * Required: `__id__`, `__name__`. Production plugins should also have
   description, author, version, app/sdk version, category.
-* `__id__`: 2 to 32 chars, starts with a letter, latin letters/digits/`_`
-  (single-file also accepts `-` but Elyx does not, so avoid `-`). Changing it
+* `__id__`: 2 to 32 chars, starts with a letter, latin letters/digits/`_`/`-`.
+  Elyx `id` is 2 to 32 chars of letters/digits/`_`: no `-`, and the docs set no
+  leading-letter rule. A letter first and no `-` is valid in both formats. Changing it
   creates a *different* plugin (new settings, new dependency scope).
 * `__min_version__` is legacy = `__app_version__ = ">=..."`.
 * No f-strings, concatenation, function calls or imports-based values in

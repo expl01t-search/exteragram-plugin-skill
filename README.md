@@ -159,8 +159,11 @@ class GhostMode(BasePlugin):
 $ check_plugin.py ghost_mode.plugin
 ERROR ghost_mode.plugin: GhostMode defines TL
       hooks but never calls self.add_hook(...)
+WARN  ghost_mode.plugin:14: pre_request_hook
+      can reach its end without returning
+      HookResult; end it with return HookResult()
 
-1 error(s), 0 warning(s)
+1 error(s), 1 warning(s)
 ```
 
 </td><td>
@@ -217,7 +220,7 @@ flowchart LR
 
 | Скрипт | Что делает |
 |---|---|
-| `check_plugin.py` | линтер для `.plugin`, папки Elyx или архива: метаданные, `id`, незарегистрированные хуки, ветки без `HookResult`, блокирующие вызовы в хуках, int32-литералы, импорты Telethon/Pyrogram/asyncio, фабрики настроек внутри `create_settings`, `refmap` и строки |
+| `check_plugin.py` | линтер для `.plugin`, папки Elyx или архива: метаданные, `id`, незарегистрированные хуки, ветки без `HookResult` (включая `if` без `else` в конце хука), блокирующие вызовы в хуках и в функциях, которые хук вызывает напрямую, int32-литералы, импорты Telethon/Pyrogram/asyncio, фабрики настроек внутри `create_settings`, то, на что ругается анализатор при установке (`exec`/`eval`, `getattr` с вычисляемым именем, загрузка DEX и нативных библиотек), `refmap` и строки |
 | `build_elyx.py` | собирает `.elyx`: `refmap.yml` в корне, явные каталоги, без `.git` и кэшей; перед сборкой запускает чекер |
 | `build_index.py` | генерирует `extera-plugins.json` с sha256, размером и `updated_at` |
 | `devserver_client.py` | `ping`, `plugins`, `write`, `reload`, `elyx-push` через `adb forward tcp:42690` |
