@@ -181,7 +181,7 @@ $ check_plugin.py ghost_mode.plugin
 ```mermaid
 flowchart LR
     Q([запрос]) --> S[SKILL.md<br/>правила и маршрутизация]
-    S --> R[(15 справочников)]
+    S --> R[(17 справочников<br/>+ индексы 41 класса)]
     S --> T[шаблоны<br/>.plugin · Elyx]
     R & T --> C[код]
     C --> K{check_plugin.py}
@@ -213,6 +213,8 @@ flowchart LR
 | `dev-workflow.md` | dev-сервер через ADB, live reload, отладчик, публикация |
 | `sdk-api.md` | сигнатуры из официальных стабов SDK 1.4.6.5 |
 | `pitfalls.md` | знаковый int32, R8-инлайнинг, горячие пути, анализатор безопасности |
+| `dex-plugins.md` | Java-код в `classes.dex`, загрузка из Python, сборка через D8, правила безопасности |
+| `classes.md` + `classes/` | поля, методы и конструкторы 40 ключевых классов Telegram и все TL-объекты из исходников exteraGram 13.2.2: `ChatActivity`, `MessageObject`, `ActionBar`, `Theme`, `NotificationCenter`, `TLRPC` и др. |
 
 ## Инструменты
 
@@ -237,18 +239,18 @@ python skills/exteragram-plugin/scripts/build_index.py . --name "My Plugins"
 ```text
 skills/exteragram-plugin/
 ├── SKILL.md
-├── references/        15 справочников
+├── references/        17 справочников + classes/ (индексы классов)
 ├── templates/
 │   ├── single_file/hello_world.plugin
 │   └── elyx/          refmap · metainfo · src/ · strings/ · assets/
-├── scripts/           check_plugin · build_elyx · build_index · devserver_client
+├── scripts/           check_plugin · build_elyx · build_index · devserver_client · java_index
 └── agents/openai.yaml карточка для агентов OpenAI (Codex)
 .claude-plugin/        плагин и маркетплейс Claude Code
 .cursor-plugin/        плагин Cursor
 package.json           пакет pi
 AGENTS.md              инструкции для агентов, читающих AGENTS.md
 install.py             установщик для 16 целей (+ обёртки install.ps1, install.sh)
-tools/                 validate.py (проверка пакета), build_dist.py (ZIP и единый .md)
+tools/                 validate.py, build_dist.py, gen_class_index.py (индексы из exteraGram)
 .github/workflows/     проверка на каждый push, релиз по тегу v*
 assets/                обложка
 ```
@@ -299,7 +301,7 @@ plugins. With it, the agent can write new plugins, fix broken ones, speed up hot
 hooks, port code to SDK 1.4.6.5 and to Elyx, build `.elyx` archives and publish
 to plugin repositories.
 
-The skill has 15 references distilled from the official docs and the SDK stubs.
+The skill has 17 references distilled from the official docs and the SDK stubs, plus field and method indexes of 40 key Telegram classes and every TL object, generated from exteraGram 13.2.2 sources.
 They cover the lifecycle, TL request/update/send hooks, settings UI, client
 utilities, dialogs, Xposed and partial hooks, MVEL filters, Java class proxies,
 files, intents, PIP and Elyx, plus step-by-step workflows, an anti-pattern list

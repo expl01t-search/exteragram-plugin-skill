@@ -179,11 +179,16 @@ the version in the wheel name.
 
 **Hiding code from the install-time analyzer [checker for `exec`/`eval`/`compile`/`__import__`,
 `getattr`/`setattr` with a computed name, DEX class loaders, `System.loadLibrary`, `ctypes`].**
-Obfuscation, `exec` of downloaded code, DEX or native loading, and tampering
-with other plugins are reported to the user and break trust. Keep the code
-readable and explain why MVEL or network access is needed. A computed
+Obfuscation, `exec` of downloaded code, native libraries and tampering with
+other plugins are reported to the user and break trust. Keep the code readable
+and explain why MVEL, network access or a DEX is needed. A computed
 `getattr(obj, name)` shows up as dynamic attribute access; use a literal name
-or a dict of handlers.
+or a dict of handlers. The DEX warning is expected for a DEX plugin; follow
+`dex-plugins.md` and say why in the description.
+
+**Loading DEX from shared storage or the network.** Any app can replace a file
+in `/storage/emulated/0/...`, and a downloaded DEX is code nobody reviewed. Ship
+the DEX inside the Elyx archive (`dex-plugins.md`).
 
 **Secrets in the source.** API keys and tokens in a `.plugin` are public to
 anyone who installs it. Ask the user for them in settings instead.

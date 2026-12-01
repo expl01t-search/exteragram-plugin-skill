@@ -143,6 +143,9 @@ present on GitHub may be inlined/renamed/merged, so always probe and fall back
 
 ## Finding what to hook
 
+* Start with the generated indexes in `classes.md` (fields, methods and
+  signatures of 40 key classes and every TL object, from exteraGram 13.2.2).
+  For other classes or app versions run `scripts/java_index.py`.
 * Telegram Android sources (`DrKLO/Telegram`, `TMessagesProj/src/main/java/org/telegram/…`)
   and exteraGram sources (`github.com/exteraSquad/exteraGram`).
 * Key classes: `LaunchActivity`, `ChatActivity`, `ProfileActivity`,

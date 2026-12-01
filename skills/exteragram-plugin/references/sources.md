@@ -16,8 +16,11 @@ so to the user.
    (`TMessagesProj/src/main/java/org/telegram/...`). Use it to find classes,
    fields and methods to hook. Release APKs are R8-optimised, so verify members
    with `get_method` / `get_field` at runtime.
+   The skill ships indexes of 40 key classes and all TL objects generated from
+   exteraGram 13.2.2 (`classes.md`); regenerate them for another version with
+   `tools/gen_class_index.py` (in the repository) or `scripts/java_index.py`.
 5. **Decompiled APK** (jadx) of the exact build, when a member from the source
-   is missing at runtime.
+   is missing at runtime. `scripts/java_index.py` also indexes jadx output.
 6. **TL schema**, https://corefork.telegram.org/schema, for request and update
    names. It can lag behind the app; the class names in `org.telegram.tgnet.TLRPC`
    are authoritative.

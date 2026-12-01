@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Build manual-install artifacts into dist/:
 
-  exteragram-plugin.zip   skill folder (SKILL.md + references + templates + scripts),
+  exteragram-plugin.zip   skill folder (SKILL.md + references incl. class indexes + templates + scripts),
                           for Claude.ai / Claude Desktop skill upload and manual copy
   exteragram-plugin.md    SKILL.md + every reference in one Markdown file, for chat
                           apps without skills (ChatGPT, Gemini, Claude Projects, ...)
@@ -23,7 +23,8 @@ SKIP = {"__pycache__"}
 REF_ORDER = [
     "workflows.md", "anti-patterns.md", "sources.md", "plugin-class.md", "metadata-and-packaging.md",
     "settings-ui.md", "client-utils.md", "ui-and-logging.md", "java-hooks.md", "class-proxy.md",
-    "files-intents-deps.md", "elyx.md", "dev-workflow.md", "pitfalls.md", "sdk-api.md",
+    "files-intents-deps.md", "elyx.md", "dev-workflow.md", "pitfalls.md", "dex-plugins.md",
+    "sdk-api.md", "classes.md",
 ]
 
 
@@ -52,8 +53,9 @@ def build_md():
         "Instructions for an AI assistant that writes, fixes, reviews and packages exteraGram "
         "(Android Telegram client) Python plugins. Source: "
         "https://github.com/expl01t-search/exteragram-plugin-skill. "
-        "Paths like `references/x.md` refer to sections of this file; `scripts/` and `templates/` "
-        "are in the repository and the zip release.\n",
+        "Paths like `references/x.md` refer to sections of this file; `scripts/`, `templates/` "
+        "and the per-class indexes in `references/classes/` (1.4 MB) are in the repository "
+        "and the zip release.\n",
         "\n## Contents\n",
         "- SKILL\n" + "".join("- references/%s\n" % r for r in order),
         "\n---\n\n<!-- SKILL.md -->\n",

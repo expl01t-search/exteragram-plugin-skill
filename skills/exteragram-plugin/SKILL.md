@@ -3,7 +3,7 @@ name: exteragram-plugin
 description: Write, fix, review, speed up, port, package and publish exteraGram (Android Telegram client) Python plugins, both single-file .plugin files and multi-file Elyx (.elyx/.eaf) archives. Covers the plugin SDK (base_plugin, client_utils, android_utils, hook_utils, ui.settings, ui.alert, ui.bulletin, file_utils, intents, log_utils, extera_utils.classes, elyx), Telegram request/update/send-message hooks, Xposed method hooks, partial hooks, MVEL hook filters, Java class proxies, settings screens, menu items, multi-account, dev server/ADB live reload and plugin repositories. Use whenever the user mentions exteraGram / Extera plugins, .plugin or .elyx files, BasePlugin, "плагин для экстераграма", Telegram client plugin hooks, or asks to write, port, fix, improve or review such a plugin.
 license: MIT
 metadata:
-  version: "1.2.0"
+  version: "1.3.0"
 ---
 
 # exteraGram plugin development
@@ -123,6 +123,8 @@ Which reference to open for the task:
 | Dev server, ADB live reload, debugger, ElyxBuilder, publishing to a repository | `references/dev-workflow.md` |
 | Exact signatures from the official stubs | `references/sdk-api.md` |
 | Real-world traps (int overflow, R8, hot hooks, analyzer…) | `references/pitfalls.md` (read it before writing any Java hook or UI code) |
+| Exact fields/methods of Telegram classes to hook (`ChatActivity`, `MessageObject`, `ActionBar`, `TLRPC`, …) | `references/classes.md` (index of per-class files; search them, don't read whole) |
+| Java code compiled to DEX and loaded by a Python plugin | `references/dex-plugins.md` |
 | Mistakes to avoid, with fixes | `references/anti-patterns.md` |
 | Which docs and sources to trust, docs page map | `references/sources.md` |
 
@@ -161,8 +163,10 @@ Which reference to open for the task:
    in Java before Python is entered) or `jMVELoverride` / `jgetmethod`.
 10. **Logging:** `self.logger.debug("x=%s", x)` (lazy args), `self.logger.exception`
     in `except`. Tag in logcat: `plugin.<id>`. `self.log()` is legacy.
-11. **Don't ship secrets**, don't load DEX/native code, don't obfuscate to hide
-    from the built-in security analyzer. Users see its findings at install.
+11. **Don't ship secrets** or native code, and don't obfuscate to hide from the
+    built-in security analyzer; users see its findings at install. Load DEX only
+    when Python cannot do the job, only from the plugin's own files, as in
+    `references/dex-plugins.md`.
 
 ## Step 3: verify before handing over
 
@@ -188,3 +192,5 @@ Which reference to open for the task:
 * When porting Telegram Java source knowledge, name the class/method you rely on
   (e.g. `org.telegram.ui.Cells.ChatMessageCell.measureTime`) and guard for its
   absence: release APKs are R8-optimised and can differ from GitHub sources.
+  Look the member up in `references/classes/` first instead of guessing its
+  name or parameters.

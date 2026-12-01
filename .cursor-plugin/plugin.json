@@ -1,7 +1,7 @@
 {
   "name": "exteragram-plugin",
   "description": "Write, fix, review, speed up, port, package and publish exteraGram (Android Telegram client) Python plugins.",
-  "version": "1.2.0",
+  "version": "1.3.0",
   "author": {
     "name": "expl01t-search"
   },
