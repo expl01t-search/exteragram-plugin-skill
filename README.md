@@ -1,12 +1,13 @@
 <p align="center">
-  <img src="assets/banner.png" alt="exteragram-plugin: write me a plugin, fix my plugin, make it faster, port it, pack it as .elyx, publish it, all of the above" width="100%">
+  <img src="assets/banner.png" alt="exteraGram plugin skill for AI agents: write me a plugin, fix my plugin, make it faster, port it, pack it as .elyx, publish it, all of the above" width="100%">
 </p>
 
-<h1 align="center">exteragram-plugin</h1>
+<h1 align="center">exteraGram Plugin Skill для AI-агентов (Claude Code, Codex, Cursor)</h1>
 
 <p align="center">
-  <b>Скилл для AI-агентов, которые пишут плагины для exteraGram.</b><br>
-  С ним агент пишет плагины с нуля, чинит и ускоряет их, переносит на новый SDK, собирает Elyx и публикует.
+  <b>Скилл для AI-агентов, которые пишут плагины для exteraGram (плагины для экстераграма).</b><br>
+  С ним агент пишет плагины с нуля, чинит и ускоряет их, переносит на новый SDK, собирает Elyx и публикует.<br>
+  <i>An AI agent skill for exteraGram plugin development: write, fix, port, build .elyx and publish.</i>
 </p>
 
 <p align="center">
