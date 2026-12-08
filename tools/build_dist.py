@@ -18,7 +18,7 @@ ROOT = Path(__file__).resolve().parents[1]
 NAME = "exteragram-plugin"
 SKILL = ROOT / "skills" / NAME
 DIST = ROOT / "dist"
-SKIP = {"__pycache__"}
+SKIP = {"__pycache__", ".update-backup", ".update-state.json", ".update.lock"}
 
 REF_ORDER = [
     "workflows.md", "anti-patterns.md", "sources.md", "plugin-class.md", "metadata-and-packaging.md",
@@ -33,7 +33,7 @@ def build_zip():
     with zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED) as zf:
         for p in sorted(SKILL.rglob("*")):
             rel = p.relative_to(SKILL)
-            if any(part in SKIP for part in rel.parts) or p.suffix == ".pyc":
+            if any(part in SKIP for part in rel.parts) or p.suffix in (".pyc", ".update-tmp"):
                 continue
             arc = (Path(NAME) / rel).as_posix()
             if p.is_dir():
@@ -45,6 +45,7 @@ def build_zip():
 
 def build_md():
     skill = (SKILL / "SKILL.md").read_text(encoding="utf-8")
+    version = re.search(r'^\s+version:\s*"([^"]+)"', skill, re.M).group(1)
     body = re.sub(r"\A---\n.*?\n---\n", "", skill, flags=re.S)
     refs = sorted(p.name for p in (SKILL / "references").glob("*.md"))
     order = [r for r in REF_ORDER if r in refs] + [r for r in refs if r not in REF_ORDER]
@@ -56,6 +57,10 @@ def build_md():
         "Paths like `references/x.md` refer to sections of this file; `scripts/`, `templates/` "
         "and the per-class indexes in `references/classes/` (1.4 MB) are in the repository "
         "and the zip release.\n",
+        "\nThis copy is version %s. It does not update itself: if you can fetch URLs, the "
+        "current text is at https://raw.githubusercontent.com/expl01t-search/exteragram-plugin-skill/"
+        "main/skills/exteragram-plugin/SKILL.md (references in `references/` next to it); use it when "
+        "its `metadata.version` is newer. Skip Step 0 below: it needs the skill folder.\n" % version,
         "\n## Contents\n",
         "- SKILL\n" + "".join("- references/%s\n" % r for r in order),
         "\n---\n\n<!-- SKILL.md -->\n",

@@ -4,7 +4,7 @@ description: "{plugin_description}"
 author: "@yourUsername"
 version: "1.0.0"
 icon: exteraPlugins/1
-app_version: ">=12.5.1"
+app_version: ">=13.2.2"
 sdk_version: ">=1.4.5.3"
 category:
   - tools

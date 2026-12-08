@@ -1,4 +1,4 @@
-# SDK API signatures (from official stubs, SDK 1.4.6.5 beta, 2026-11-24)
+# SDK API signatures (from official stubs, SDK 1.4.6.5 as shipped in exteraGram 13.2.2; stubs of 2026-11-24)
 
 Source: `stubs.zip` → `pyi-files.zip` in
 https://github.com/exteraSquad/plugins-pysdk-builds/releases. Re-check when
@@ -70,8 +70,8 @@ Methods marked `@_while_plugin_active` in stubs (`add_hook`, `hook_*`,
 STAGE_QUEUE, GLOBAL_QUEUE, CACHE_CLEAR_QUEUE, SEARCH_QUEUE, PHONE_BOOK_QUEUE, THEME_QUEUE,
 EXTERNAL_NETWORK_QUEUE, PLUGINS_QUEUE
 get_selected_account() -> int; get_hook_account() -> int | None; account_scope(account)  # ctx manager
-get_queue_by_name(name); run_on_queue(fn, queue_name=PLUGINS_QUEUE, delay=0)
-send_request(request, fn, *, account=None) -> int
+get_queue_by_name(name); run_on_queue(fn, queue_name=PLUGINS_QUEUE, delay=0) -> handle (.cancel())
+send_request(request, fn, *, account=None) -> int   # request id; fn(response, error)
 get_last_fragment(); get_account_instance(account=None); get_messages_controller(account=None) ...
 get_media_controller()  # no account
 send_message(params: dict, parse_mode=None, *, account=None)
@@ -87,7 +87,7 @@ class NotificationCenterDelegate: didReceivedNotification(id, account, args)
 ## android_utils / hook_utils / file_utils
 
 ```python
-OnClickListener(fn); OnLongClickListener(fn); run_on_ui_thread(func, delay=0); log(data); copy_to_clipboard(text); R(fn)
+OnClickListener(fn); OnLongClickListener(fn); run_on_ui_thread(func, delay=0) -> handle (.cancel()); log(data); copy_to_clipboard(text); R(fn)
 find_class(name); java_class(clazz); get_method(clazz, name, *param_types); get_constructor(clazz, *param_types)
 get_field(clazz, name); get_private_field(obj, name); set_private_field(obj, name, value) -> bool
 get_static_private_field(cls, name); set_static_private_field(cls, name, value) -> bool
@@ -116,7 +116,7 @@ Switch(key, text, default: bool, subtext=, icon=, on_change=, on_long_click=, li
 Selector(key, text, default: int, items: list[str], icon=, on_change=, on_long_click=, link_alias=)
 Input(key, text, default='', subtext=, icon=, on_change=, on_long_click=, link_alias=)
 Text(text, subtext=, icon=, accent=False, red=False, on_click=, create_sub_fragment=, on_long_click=, link_alias=)
-Header(text); Divider(text='')
+Header(text); Divider(text=None)
 EditText(key, hint, default='', multiline=False, max_length=, mask=, on_change=)
 Custom(item=None, view=None, factory=None, factory_args=None, on_click=, on_long_click=, create_sub_fragment=, link_alias=)
 SimpleSettingFactory(create_view, bind_view, *, is_clickable=False, is_shadow=False, create_item=None,

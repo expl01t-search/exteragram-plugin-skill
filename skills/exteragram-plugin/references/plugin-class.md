@@ -25,16 +25,35 @@ unload), `self.client(account=None)`.
 Do not start work at module import time. Elyx reloads clear plugin modules but
 not process-global state (threads, Java listeners, monkey patches).
 
-Reload-safe delayed work pattern:
+Delayed work: `run_on_ui_thread(fn, delay)`, `run_on_queue(fn, queue, delay)`,
+`send_request(req, fn)` and `R(fn)` bind `fn` to the plugin. On unload pending
+callbacks are dropped and requests in flight are cancelled. `run_on_ui_thread`
+and `run_on_queue` return a handle with `.cancel()` (`send_request` returns the
+request id). `run_on_queue` called inside a hook keeps that hook's account for
+`fn`:
+
+```python
+def on_plugin_load(self):
+    self._refresh_task = run_on_ui_thread(self._refresh, 500)   # dropped on unload
+
+def _restart(self):
+    self._refresh_task.cancel()
+```
+
+Raw Java callbacks are not bound: `AndroidUtilities.runOnUIThread` with your own
+`Runnable`, `Handler.postDelayed`, `threading.Timer`, `NotificationCenter`
+observers. Guard those:
 
 ```python
 def on_plugin_load(self):
     self._gen = getattr(self, "_gen", 0) + 1
     gen = self._gen
-    run_on_ui_thread(lambda: gen == self._gen and self._refresh(), 500)
+    self._timer = threading.Timer(5, lambda: gen == self._gen and self._tick())
+    self._timer.start()
 
 def on_plugin_unload(self):
     self._gen = getattr(self, "_gen", 0) + 1
+    self._timer.cancel()
 ```
 
 ## Settings storage helpers
@@ -76,9 +95,24 @@ def on_send_message_hook(self, account: int, params) -> HookResult
 | Strategy | Meaning |
 |---|---|
 | `HookStrategy.DEFAULT` (`HookResult()`) | leave unchanged |
-| `HookStrategy.CANCEL` | drop the request / update / send |
+| `HookStrategy.CANCEL` | drop the request / update / send (ignored by `post_request_hook`) |
 | `HookStrategy.MODIFY` | use the modified object put in the matching field |
 | `HookStrategy.MODIFY_FINAL` | modified, and no other plugin processes this event |
+
+How the engine applies the result:
+
+* The hook gets the live Java object. Edits made in place (`request.offline =
+  True`) stay even with `HookResult()`; still return `MODIFY` with the object
+  so the intent is clear. A new object you build is used only with `MODIFY` /
+  `MODIFY_FINAL` and the right field; a wrong type in that field is logged and
+  ignored.
+* `MODIFY` with the field left empty keeps the current object.
+* Returning `None` counts as `DEFAULT`. An exception in the hook is logged and
+  the event goes on unchanged (in-place edits made before it remain).
+* `post_request_hook` reads only `MODIFY` / `MODIFY_FINAL` with `response=`
+  and/or `error=`. To block a request, cancel it in `pre_request_hook`.
+* Plugins run by hook `priority` (higher first), then by plugin id.
+  `MODIFY_FINAL` stops the chain after your plugin.
 
 Example (ghost mode):
 
@@ -130,7 +164,8 @@ self.remove_menu_item(self.item_id)  # also auto-removed on unload
 ```
 
 `MenuItemType`: `MESSAGE_CONTEXT_MENU`, `DRAWER_MENU`, `MAIN_MENU`,
-`CHAT_ACTION_MENU`, `PROFILE_ACTION_MENU`.
+`CHAT_ACTION_MENU`, `PROFILE_ACTION_MENU`. `MAIN_MENU` also shows the
+`DRAWER_MENU` items, so register an item in only one of the two.
 
 Context keys (depend on menu): `account`, `context`, `fragment`, `dialog_id`,
 `user`, `userId`, `userFull`, `chat`, `chatId`, `chatFull`, `encryptedChat`,

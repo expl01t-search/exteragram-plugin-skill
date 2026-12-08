@@ -67,6 +67,24 @@ original.
 Java types returned to Java must be compatible: Python `bool`/`int`/`float` for
 primitives (watch signed int32), Java objects or `str` for references.
 
+How the engine runs them (`PyMethodHook` / `PyMethodReplacement`):
+
+* `hook_method(None, ...)` raises `AttributeError` instead of returning
+  `None`, so always check what `get_method` returned.
+* An exception in `before`/`after` is caught and written to the app log
+  (`Plugin '<id>' crashed in beforeHookedMethod`); the original call goes on.
+* An exception in `replace_hooked_method` makes the method return `null`. For a
+  primitive return type (`int`, `boolean`, …) that is a crash in app code. Catch
+  errors inside it and fall back to
+  `XposedBridge.invokeOriginalMethod(param.method, param.thisObject, param.args)`
+  (`from de.robv.android.xposed import XposedBridge`), or use a `before` hook
+  with `param.setResult(...)` instead.
+* While the plugin is disabled or unloading, callbacks are skipped and a
+  replacement calls the original.
+* A `MethodHook` subclass that does not override `before_hooked_method` (or
+  `after_…`) never enters Python for that phase. Override only what you need.
+* When `xposed_hook` is passed, the `before=`/`after=` keywords are ignored.
+
 ## Filters (evaluated in Java before Python is entered)
 
 ```python
@@ -82,9 +100,16 @@ class H(MethodHook):
     def before_hooked_method(self, param): ...
 ```
 
-MVEL context in `Condition`: `param` (MethodHookParam), `this` (thisObject),
-`object` (the value you passed). This example fires only for views your plugin
-tracks, keeping Python out of a per-frame setter:
+Several filters in one list must all pass (AND); use `Or(...)` for OR. An
+argument index out of range, or a filter that throws, counts as "did not pass"
+and the callback is skipped. `Result*` filters always fail in a `before` hook,
+so a `before` callback with one never runs; use them only in `after_filters`.
+
+MVEL context in `Condition`: `param` (MethodHookParam), `result` (`null` in
+`before`), `object` (the value you passed); the root object is
+`param.thisObject`, so `this` and bare field names refer to it. This example
+fires only for views your plugin tracks, keeping Python out of a per-frame
+setter:
 
 ```python
 from java.util import WeakHashMap
@@ -121,16 +146,35 @@ self.hook_return_value(format_user_status, lambda ch: "◷ " + (ch.proceed() or 
 self.unhook_partial(h)
 ```
 
-All take `occurrence=-1` (all; else 0-based bytecode order) and `priority`.
-Return a handle or `None` (reason in log). On older apps they raise
-`PluginError`; wrap them in `try/except` and fall back to a regular hook.
+All take `occurrence=-1` (all; else 0-based bytecode order) and `priority`
+(same meaning as for Xposed hooks: higher runs first, outermost). They return a
+handle or `None` (reason in the plugin log; a `None` target from `get_method` /
+`get_field` also gives `None`). On older apps they raise `PluginError`; wrap
+them in `try/except` and fall back to a regular hook. Hooks are removed on
+unload.
 
 `PartialChain`: `proceed(*args)`, `args`, `arg(i)`, `this_object`, `caller`,
-`throw_to_caller(e)`, `java`, `threw`. Not calling `proceed()` skips the original.
+`throw_to_caller(e)`, `java`, `threw`. Not calling `proceed()` skips the
+original: the call is not made, the field is not written. `args` is `[value]`
+for field writes, string constants and return values; `this_object` is `None`
+for static members and instruction hooks; `caller` is `None` when `in_method`
+is static. Python numbers are converted to the Java type the place expects.
+
+If the callback raises, the error goes to the plugin log and the app continues
+as if the hook were not there. Only `throw_to_caller(e)` throws into app code.
+`hook_return_value` runs for every `return` in the method, inside it, so other
+hooks on that method see the changed value.
 
 Limits: `in_method` can't be a constructor/abstract/native; `new X()` calls
-can't be hooked; overlapping hooks on the same target in the same method are
-rejected; protected app components (plugins, security, wallet) are off-limits.
+can't be hooked; `hook_return_value` needs a method that returns a value; an
+all-occurrences hook and a one-occurrence hook on the same call/field/string in
+the same method can't coexist (identical targets stack, different targets and
+a regular hook on `in_method` combine freely); string literals must match the
+Java source (text from `LocaleController.getString` is not a literal, hook the
+call); protected app components (plugin management, security, wallet) give
+`None`. The first partial hook in a method costs a few ms while the method is
+rewritten, and members it uses may turn public for the rest of the process
+(reflection sees the modifier).
 
 ## Inlining / JIT caveat
 

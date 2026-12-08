@@ -6,7 +6,7 @@ Pick the one that matches the request. Each ends with what to hand back.
 
 1. Ask only what changes the design: which screen or event, single file or Elyx
    (assets, translations, several modules), target app/SDK version if the user
-   knows it. Otherwise default to single file, `__app_version__ = ">=12.5.1"`,
+   knows it. Otherwise default to single file, `__app_version__ = ">=13.2.2"`,
    `__sdk_version__ = ">=1.4.5.0"` (the first SDK with `account=` and
    `self.client()`). For Elyx use `sdk_version: ">=1.4.5.3"`, as in the official
    Elyx metainfo example. Raise either one to the oldest SDK that has every API
@@ -32,9 +32,9 @@ Sort the failure first:
 
 | Symptom | Where to look |
 |---|---|
-| Plugin will not install or shows an error on its page | metadata (computed values, bad id), syntax for Python 3.11, Elyx refmap/metainfo, missing PIP package |
-| Installs, but the feature does nothing | hook not registered, wrong TL name, `get_method` returned `None`, filter never matches, exception swallowed |
-| Works, then the app crashes or freezes | blocking call in a hook, view work off the UI thread, exception escaping a Java callback, hot hook without filter |
+| Plugin will not install or shows an error on its page | metadata (computed or annotated values, bad id, id equal to a Python module name), syntax for Python 3.11, Elyx refmap/metainfo, missing PIP package |
+| Installs, but the feature does nothing | hook not registered, wrong TL name, `get_method` returned `None`, filter never matches (a `Result*` filter in a `before` hook), `CANCEL` in `post_request_hook`, new object returned without `MODIFY`, exception logged by the engine (app log: "Plugin '<id>' crashed in …") |
+| Works, then the app crashes or freezes | blocking call in a hook, view work off the UI thread, exception escaping your own Java proxy, failing `replace_hooked_method` on a primitive return, hot hook without filter |
 | Works on one account or after restart only | missing `account`, hook installed after the caller was compiled (needs restart), stale state from a previous load |
 | Worked on an older app version | renamed or inlined member (R8), changed SDK API |
 

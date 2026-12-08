@@ -8,3 +8,7 @@ builds/
 .vscode/
 .venv/
 dist/
+.update-state.json
+.update-backup/
+.update.lock
+*.update-tmp

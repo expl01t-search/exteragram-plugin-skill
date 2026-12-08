@@ -9,7 +9,7 @@ so to the user.
    something does not match.
 2. **Official SDK stubs** (`.pyi`), release `stubs.zip` in
    https://github.com/exteraSquad/plugins-pysdk-builds/releases. Exact names and
-   signatures. `references/sdk-api.md` is a digest of 1.4.6.5 beta.
+   signatures. `references/sdk-api.md` is a digest of 1.4.6.5, the SDK in exteraGram 13.2.2.
 3. **Official docs**, https://plugins.exteragram.app/docs (pages below).
 4. **App source.** exteraGram: https://github.com/exteraSquad/exteraGram;
    Telegram Android: https://github.com/DrKLO/Telegram

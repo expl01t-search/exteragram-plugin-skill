@@ -37,6 +37,21 @@ RESERVED_ROOTS = {
     "importlib", "java", "org", "ui", "json", "typing", "os", "sys", "re", "time", "pathlib",
     "logging", "threading", "collections", "dataclasses",
 }
+# Top-level modules of the plugins SDK (1.4.6.5) plus Chaquopy's `java` package.
+SDK_MODULES = {
+    "_sdk_version", "android_utils", "base_plugin", "client_utils", "dev_server", "elyx", "elyxcore",
+    "extera_utils", "file_utils", "hook_utils", "intents", "log_utils", "markdown_utils",
+    "plugin_settings", "ui", "java",
+}
+
+
+def module_name_taken(pid):
+    """Single-file ids become module names; the app checks importlib.util.find_spec(id).
+    Installed PIP packages count too, but they are only known on the device."""
+    stdlib = getattr(sys, "stdlib_module_names", frozenset())
+    return pid in SDK_MODULES or pid in stdlib
+
+
 BLOCKING = {
     ("time", "sleep"), ("requests", "get"), ("requests", "post"), ("requests", "put"),
     ("requests", "delete"), ("requests", "request"), ("urllib.request", "urlopen"),
@@ -143,19 +158,36 @@ def dotted(node):
     return None
 
 
+def loader_value(node):
+    """Mirror extera_utils.metadata_parser: only a constant or a list of constants is read."""
+    if isinstance(node, ast.Constant):
+        return True, node.value
+    if isinstance(node, ast.List) and all(isinstance(e, ast.Constant) for e in node.elts):
+        return True, [e.value for e in node.elts]
+    return False, None
+
+
 def check_metadata_single(tree, where, rep):
     meta = {}
     for node in tree.body:
         if isinstance(node, (ast.Assign, ast.AnnAssign)):
             targets = node.targets if isinstance(node, ast.Assign) else [node.target]
             for t in targets:
-                if isinstance(t, ast.Name) and t.id in META_KEYS:
-                    try:
-                        meta[t.id] = ast.literal_eval(node.value)
-                    except Exception:
-                        meta[t.id] = None
-                        rep.error("%s:%d" % (where, node.lineno),
-                                  "%s must be a plain literal (loader parses it with ast)" % t.id)
+                if not (isinstance(t, ast.Name) and t.id in META_KEYS):
+                    continue
+                loc = "%s:%d" % (where, node.lineno)
+                if isinstance(node, ast.AnnAssign):
+                    meta.setdefault(t.id, None)
+                    rep.error(loc, "%s has a type annotation: the loader skips annotated assignments; "
+                                   "write %s = \"...\"" % (t.id, t.id))
+                    continue
+                ok, value = loader_value(node.value)
+                if ok:
+                    meta[t.id] = value
+                else:
+                    meta[t.id] = None
+                    rep.error(loc, "%s must be a plain literal or a list of literals: the loader reads it "
+                                   "with ast and silently ignores computed values" % t.id)
     pid = meta.get("__id__")
     if "__id__" in meta and pid is None:
         pass
@@ -163,8 +195,12 @@ def check_metadata_single(tree, where, rep):
         rep.error(where, "missing __id__")
     elif not isinstance(pid, str) or not ID_RE_SINGLE.match(pid):
         rep.error(where, "__id__ %r must be 2-32 chars, start with a letter, [A-Za-z0-9_-]" % (pid,))
-    elif "-" in pid:
-        rep.warn(where, "__id__ contains '-': allowed for single-file, rejected by Elyx; prefer '_'")
+    else:
+        if "-" in pid:
+            rep.warn(where, "__id__ contains '-': allowed for single-file, rejected by Elyx; prefer '_'")
+        if module_name_taken(pid):
+            rep.error(where, "__id__ %r is the name of a Python module (stdlib, SDK or Java bridge): the app "
+                             "refuses to install it ('already used as a Python module name')" % pid)
     if not meta.get("__name__"):
         rep.error(where, "missing __name__")
     for key in ("__version__", "__description__", "__author__", "__app_version__", "__sdk_version__"):
@@ -172,7 +208,8 @@ def check_metadata_single(tree, where, rep):
             rep.warn(where, "missing %s" % key)
     if "__min_version__" in meta and "__app_version__" not in meta:
         rep.info(where, "__min_version__ is legacy; prefer __app_version__ = \">=x.y.z\"")
-    check_category(meta.get("__category__"), where, rep)
+    if not ("__category__" in meta and meta["__category__"] is None):   # None = already reported
+        check_category(meta.get("__category__"), where, rep)
     req = meta.get("__requirements__")
     if req is not None and not isinstance(req, list):
         rep.warn(where, "__requirements__ should be a list of PEP 508 strings")
@@ -415,8 +452,15 @@ def check_plugin_class(tree, where, rep, require_class=True):
         for hname in ALL_HOOKS & set(methods):
             fn = methods[hname]
             returns = [n for n in ast.walk(fn) if isinstance(n, ast.Return)]
+            if hname == "post_request_hook" and any(
+                    isinstance(n, ast.Attribute) and n.attr == "CANCEL" for n in ast.walk(fn)):
+                rep.warn("%s:%d" % (where, fn.lineno),
+                         "post_request_hook ignores CANCEL (only MODIFY/MODIFY_FINAL with response=/error= apply); "
+                         "cancel in pre_request_hook instead")
             if not returns:
-                rep.error("%s:%d" % (where, fn.lineno), "%s never returns a HookResult" % hname)
+                rep.warn("%s:%d" % (where, fn.lineno),
+                         "%s never returns a HookResult; None counts as DEFAULT, but return HookResult() "
+                         "so every path is explicit" % hname)
             else:
                 if any(r.value is None for r in returns):
                     rep.warn("%s:%d" % (where, fn.lineno), "%s has a bare 'return'; return HookResult()" % hname)

@@ -7,8 +7,10 @@ A single-file plugin is one Python source file. Distribute it as
 device it is stored as `/data/user/0/com.exteragram.messenger/files/plugins/<id>.py`.
 Keep `filename == __id__` while developing.
 
-The loader parses metadata with `ast` without executing the file, so every
-value must be a plain literal assigned at module top level:
+The loader (`extera_utils.metadata_parser`) never executes the file. It reads
+top-level statements that start with a metadata name and keeps a value only
+when it is a literal or a list of literals (a list is joined with commas).
+Anything else is dropped without an error:
 
 ```python
 __id__ = "better_previews"
@@ -17,7 +19,7 @@ __description__ = "Modifies specific URLs for better previews"   # basic markdow
 __author__ = "@yourUsername"                                       # text or @handle(s)
 __version__ = "1.0.0"                                              # default "1.0"
 __icon__ = "exteraPlugins/1"                                       # StickerPackShortName/index
-__app_version__ = ">=12.5.1"                                       # >=, <=, ==, >, <
+__app_version__ = ">=13.2.2"                                       # >=, <=, ==, >, <
 __sdk_version__ = ">=1.4.5.0"
 __requirements__ = ["mpmath", "tinydb"]                            # PIP, pure-python only
 __category__ = ["chats", "tools"]                                  # 1 string or up to 3
@@ -29,9 +31,15 @@ __category__ = ["chats", "tools"]                                  # 1 string or
   Elyx `id` is 2 to 32 chars of letters/digits/`_`: no `-`, and the docs set no
   leading-letter rule. A letter first and no `-` is valid in both formats. Changing it
   creates a *different* plugin (new settings, new dependency scope).
+* A single-file `__id__` must not be the name of an importable Python module:
+  stdlib (`json`, `time`), SDK (`base_plugin`, `ui`, `hook_utils`, …), `java`,
+  or an installed PIP package. Install fails with "already used as a Python
+  module name".
 * `__min_version__` is legacy = `__app_version__ = ">=..."`.
-* No f-strings, concatenation, function calls or imports-based values in
-  metadata. `__description__ = "a" + "b"` breaks loading.
+* No f-strings, concatenation, function calls, tuples, imported values or type
+  annotations in metadata. `__description__ = "a" + "b"` or
+  `__version__: str = "1.0"` is dropped silently; a dropped `__id__` or
+  `__name__` fails install ("must contain non-empty '__id__' and '__name__'").
 * Exactly one `BasePlugin` subclass per file.
 
 ### Categories
@@ -74,7 +82,7 @@ description: "{plugin_description}"      # resolved from strings (locale → en 
 author: "@you"
 version: "1.0.0"
 icon: exteraPlugins/1
-app_version: ">=12.5.1"
+app_version: ">=13.2.2"
 sdk_version: ">=1.4.5.3"
 category:
   - tools

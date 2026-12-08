@@ -12,12 +12,20 @@ Global targets copy the skill folder into the tool's user skill directory.
 Project targets copy the skill to PATH/.agents/skills/exteragram-plugin and
 write the tool's rule file, which points the agent at that copy. Re-running
 updates the files; blocks added to shared files (GEMINI.md, .rules, ...) are
-replaced between markers, never duplicated. Python 3.8+, no dependencies.
+replaced between markers, never duplicated. Installed copies keep themselves
+current with scripts/self_update.py, which agents run at the start of a task;
+edits you have not committed in this clone are kept in the copy until you
+commit and push them. Python 3.8+, no dependencies.
 """
 import argparse
+import hashlib
+import io
+import json
 import os
 import shutil
+import subprocess
 import sys
+import tarfile
 from pathlib import Path
 
 NAME = "exteragram-plugin"
@@ -42,8 +50,11 @@ CORE = """When a task involves exteraGram plugins (`.plugin` files, Elyx `.elyx`
 archives, `BasePlugin`, `base_plugin`, `client_utils`, `hook_utils`,
 `ui.settings`, Telegram TL hooks or Xposed hooks inside exteraGram):
 
-1. Read `{skill}/SKILL.md` and follow it. Open only the files in
-   `{skill}/references/` that it points to for the task.
+0. Once per task run `python {skill}/scripts/self_update.py` (it syncs the
+   skill with GitHub, prints one line and never fails).
+1. Read `{skill}/SKILL.md` and follow it (read it again if step 0 printed
+   `UPDATED`). Open only the files in `{skill}/references/` that it points to
+   for the task.
 2. Start new plugins from `{skill}/templates/`.
 3. Check every plugin with `python {skill}/scripts/check_plugin.py <path>` and
    build Elyx archives with `python {skill}/scripts/build_elyx.py <dir> <out.elyx>`.
@@ -83,11 +94,52 @@ PROJECT = {
 }
 
 
+_baseline = []
+
+
+def clone_baseline():
+    """The skill as committed at the clone's HEAD, in scripts/self_update.py's state format.
+
+    Seeding the copy with it lets self_update tell files you changed in the clone
+    without committing (kept) from files that are only old (updated from GitHub).
+    None when this is not a git clone.
+    """
+    if _baseline:
+        return _baseline[0]
+    _baseline.append(None)
+    git = shutil.which("git")
+    if not git or not (HERE / ".git").exists():
+        return None
+    try:
+        head = subprocess.run([git, "-C", str(HERE), "rev-parse", "HEAD"], capture_output=True, text=True, timeout=20)
+        tar = subprocess.run([git, "-C", str(HERE), "archive", "--format=tar", "HEAD", "skills/" + NAME],
+                             capture_output=True, timeout=60)
+    except (OSError, subprocess.SubprocessError):
+        return None
+    if head.returncode or tar.returncode:
+        return None
+    prefix = "skills/%s/" % NAME
+    files = {}
+    with tarfile.open(fileobj=io.BytesIO(tar.stdout)) as tf:
+        for member in tf.getmembers():
+            if member.isfile() and member.name.startswith(prefix):
+                data = tf.extractfile(member).read().replace(b"\r\n", b"\n")
+                files[member.name[len(prefix):]] = hashlib.sha256(data).hexdigest()
+    repo, _, branch = (os.environ.get("EXTERAGRAM_SKILL_REPO", "").strip() or
+                       "expl01t-search/exteragram-plugin-skill").partition("@")
+    _baseline[0] = {"repo": repo, "branch": branch or "main", "commit": head.stdout.strip(), "files": files}
+    return _baseline[0]
+
+
 def copy_skill(dest_dir):
     dest = Path(dest_dir) / NAME
     if dest.exists():
         shutil.rmtree(dest)
-    shutil.copytree(SRC, dest, ignore=shutil.ignore_patterns("__pycache__", "*.pyc"))
+    shutil.copytree(SRC, dest, ignore=shutil.ignore_patterns(
+        "__pycache__", "*.pyc", ".update-state.json", ".update-backup", ".update.lock", "*.update-tmp"))
+    state = clone_baseline()
+    if state:
+        (dest / ".update-state.json").write_text(json.dumps(state, indent=1, sort_keys=True) + "\n", encoding="utf-8")
     return dest
 
 

@@ -45,7 +45,9 @@ Java `ArrayList<Integer>` fields need boxed `Integer(...)` / `Long(...)`.
 from client_utils import send_text, send_photo, send_document, send_video, send_audio, send_message, edit_message
 
 send_text(peer_id, "**Hi**", parse_mode="Markdown", account=account)
-send_text(peer_id, "reply", replyToMsg=9876)                  # extra kwargs → SendMessageParams (docs pass a msg id)
+send_text(peer_id, "reply", replyToMsg=msg_obj, account=account)  # extra kwargs → SendMessageParams fields;
+# replyToMsg is a MessageObject (e.g. context["message"] in a menu item). An int id
+# can't be assigned: the error is logged and the message goes out without the reply.
 send_photo(peer_id, "/path/img.jpg", caption="<b>x</b>", high_quality=True, parse_mode="HTML")
 send_document(peer_id, "/path/file.zip", caption="zip")
 send_video(peer_id, "/path/v.mp4")
@@ -61,7 +63,8 @@ edit_message(message_obj, file_path="/path/new.jpg", with_spoiler=True)
 
 `send_message` dict keys map to `SendMessagesHelper.SendMessageParams`:
 `peer, message, caption, photo, document, path, replyToMsg, replyMarkup, params,
-notify, scheduleDate, ttl, hasMediaSpoilers, sendingHighQuality`.
+notify, scheduleDate, ttl, hasMediaSpoilers, sendingHighQuality`. Values must
+have the Java field's type (`replyToMsg`: `MessageObject`, `peer`: `long`).
 
 ## Controllers and fragments
 

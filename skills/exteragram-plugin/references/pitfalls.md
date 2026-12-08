@@ -8,22 +8,30 @@ Notes from shipping UI plugins on exteraGram 12.x to 13.2 and SDK 1.4.4 to
 * Signed int32: Python ints above `0x7FFFFFFF` overflow when passed to Java
   `int` (colours `0xFFRRGGBB`, flags). Convert:
   ```python
-  def jint(v):
+  def int32(v):                       # don't call it jint: that name is java.jint
       v &= 0xFFFFFFFF
       return v - 0x100000000 if v & 0x80000000 else v
-  paint.setColor(jint(0xFF2196F3))
+  paint.setColor(int32(0xFF2196F3))
   ```
   `Color.argb(...)` / `Theme.getColor(...)` already return signed ints.
 * Boxing: `ArrayList<Integer>.add(Integer(5))`, `Long(...)` for long ids;
   plain Python ints may pick the wrong overload (`remove(int)` vs
-  `remove(Object)`).
+  `remove(Object)`). Anything that takes `Object` gets a plain Python int as
+  `Long`: `set_private_field(obj, "count", 5)` on an `int` field fails and
+  returns `False`. Pass `Integer(5)` (`from java.lang import Integer`).
+* `get_private_field` returns `None` both for a missing field (no log) and for
+  a field that holds `null`. Use `get_field(cls, name)` when you need to know
+  which.
 * Getter preference: `obj.title` calls `getTitle()` if present (fork
   default). If you need the raw field (or the getter has side effects), use
   `obj.JNGS.title` or `get_private_field(obj, "title")`.
 * `find_class` does not return a `Class`. Use `java_class()` / `get_method()` for
   reflection.
-* Exceptions in proxies and callbacks propagate into Java. Wrap Python
-  callbacks invoked from Java in `try/except` and log.
+* Exceptions in your own `dynamic_proxy` classes and raw Java callbacks
+  propagate into Java and can crash the app. Wrap them in `try/except` and log.
+  Xposed `before`/`after` callbacks and partial hooks catch and log errors
+  themselves, but a failing `replace_hooked_method` returns `null` (see
+  `java-hooks.md`).
 * Arrays: `from java import jarray, jint; jarray(jint)([1, 2])`.
 * None vs null: Java `null` arrives as `None`; `JNone` only appears in `JS`
   safe chains.
@@ -70,8 +78,10 @@ Notes from shipping UI plugins on exteraGram 12.x to 13.2 and SDK 1.4.4 to
 
 * `import_settings(d)` replaces all settings. Merge:
   `self.import_settings({**self.export_settings(), **d}, reload_settings=False)`.
-* `reload_settings=True` rebuilds the page, which is expensive and resets scroll/seekbars;
-  use it only when the set of rows changes.
+* After a row's `on_change` the host already re-runs `create_settings()` and
+  refreshes the page, so don't pass `reload_settings=True` there.
+  `reload_settings=True` on writes made elsewhere rebuilds the page, which is
+  expensive and resets scroll/seekbars; use it only when the set of rows changes.
 * Create `SimpleSettingFactory` objects once (module level).
 * Settings values come back as stored types; validate them (`int(...)`, ranges), because
   old versions of your plugin may have stored something else.
@@ -80,8 +90,13 @@ Notes from shipping UI plugins on exteraGram 12.x to 13.2 and SDK 1.4.4 to
 
 * `on_plugin_load` may run again without a full process restart (update,
   re-enable). Make it idempotent: unload previous state first.
-* Delayed callbacks (`run_on_ui_thread(fn, 500)`, timers) can fire after unload;
-  guard them with a generation counter or `self.stop_event`.
+* SDK helpers bind callbacks to the plugin: `run_on_ui_thread`, `run_on_queue`,
+  `send_request` and `R(fn)` drop pending callbacks (and cancel requests in
+  flight) on unload; `run_on_ui_thread` / `run_on_queue` return a handle with
+  `.cancel()`. Raw Java callbacks are not bound
+  (`AndroidUtilities.runOnUIThread` with your own `Runnable`, `Handler`,
+  `threading.Timer`, `NotificationCenter` observers): they can fire after
+  unload, so guard them with `self.stop_event` or a generation counter.
 * Observers/receivers registered directly through Android/Telegram APIs are
   not removed by the host.
 

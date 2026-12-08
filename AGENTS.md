@@ -27,6 +27,9 @@ archives, `BasePlugin`, `base_plugin`, `client_utils`, `hook_utils`,
   `.cursor-plugin/plugin.json`.
 - Every file in `references/` must be linked from `SKILL.md`.
 - Keep instructions neutral across agents; tool names are examples, not limits.
+- A push to `main` is a release: installed copies pull it with
+  `scripts/self_update.py` at the start of their next task. Push only what
+  passes validation.
 - Run `python tools/validate.py` before pushing. `python tools/build_dist.py`
   builds the zip and single-file editions; pushing a `v*` tag publishes them as a
   GitHub release.

@@ -11,27 +11,30 @@ Usage:
     python devserver_client.py reload|enable|disable|remove <plugin_id>
     python devserver_client.py elyx-ping
     python devserver_client.py elyx-plugins
-    python devserver_client.py elyx-push <project_dir> [--id ID]  # send every file as "modified", then reload
+    python devserver_client.py elyx-push <project_dir> [--id ID] [--delete]
+        # compare with the device, send new/changed files, reload; --delete also
+        # removes device files that are not in the project
 
 Options: --host 127.0.0.1 --port 42690 --timeout 30
 
-Protocol (per official docs): consecutive UTF-8 JSON objects over TCP,
-{"@": command, "#": request_id, ...}; Elyx commands carry "data" =
-base64(zlib(JSON)). elyx-push needs the plugin installed once from an archive.
-Best-effort tool: verify against your app version.
+Protocol (SDK dev_server.py + elyxcore/_dev_server.py): consecutive UTF-8 JSON
+objects over a local socket, {"@": command, "#": request_id, ...}; the reply
+repeats "#". Elyx commands carry "data" = base64(zlib(JSON)) both ways.
+write/reload/enable/disable/remove reply at once with {} and do the work later
+on the UI thread: the result shows up only in logcat and in the app.
+elyx-push needs the plugin installed once from an archive.
 """
 from __future__ import annotations
 
 import ast
 import base64
+import hashlib
 import json
 import socket
 import sys
 import uuid
 import zlib
 from pathlib import Path
-
-SKIP_DIRS = {".git", "__pycache__", "builds", ".elyx", ".elyxbuilder", ".idea", ".vscode", ".venv", "venv"}
 
 
 class DevClient:
@@ -97,12 +100,16 @@ def plugin_id_from_source(path: Path):
     return None
 
 
-def plugin_id_from_project(root: Path):
-    spec_path = Path(__file__).with_name("check_plugin.py")
+def load_sibling(name):
     import importlib.util
-    spec = importlib.util.spec_from_file_location("check_plugin", spec_path)
+    spec = importlib.util.spec_from_file_location(name, Path(__file__).with_name(name + ".py"))
     mod = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(mod)
+    return mod
+
+
+def plugin_id_from_project(root: Path):
+    mod = load_sibling("check_plugin")
     for ref in ("refmap.yaml", "refmap.yml", "refmap.json"):
         if (root / ref).exists():
             refmap = mod.load_structured(ref, (root / ref).read_text(encoding="utf-8-sig")) or {}
@@ -117,16 +124,35 @@ def plugin_id_from_project(root: Path):
     return meta.get("id") or meta.get("__id__")
 
 
-def project_changes(root: Path):
+def project_files(root: Path):
+    """Same file set build_elyx.py packs into the archive: {posix relpath: Path}."""
+    _, files = load_sibling("build_elyx").collect(root)
+    return {rel.as_posix(): root / rel for rel in files}
+
+
+def elyx_push(client, root: Path, pid, delete=False):
+    files = project_files(root)
+    hashes = {rel: hashlib.md5(p.read_bytes()).hexdigest() for rel, p in files.items()}
+    diff = client.call_elyx("elyx_compare_folder", {"plugin_id": pid, "data": hashes}).get("data") or {}
+    if "error" in diff:
+        return {"error": diff["error"]}
+    # The SDK runs File(path).mkdirs() before writing a "modified" file, so a path
+    # that does not exist yet turns into a directory and the write fails. "created"
+    # makes only the parent dirs and overwrites, so new files always go as "created".
+    # "moved" has the same problem: send a move as "deleted" + "created".
     changes = []
-    for p in sorted(root.rglob("*")):
-        rel = p.relative_to(root)
-        if any(part in SKIP_DIRS for part in rel.parts) or p.suffix in {".pyc", ".elyx", ".eaf"}:
-            continue
-        if p.is_file():
-            changes.append({"#": "modified", "path": rel.as_posix(), "is_directory": False,
-                            "content": base64.b64encode(p.read_bytes()).decode("ascii")})
-    return changes
+    for kind in ("created", "modified"):
+        for rel in diff.get(kind, []):
+            if rel in files:
+                changes.append({"#": kind, "path": rel, "is_directory": False,
+                                "content": base64.b64encode(files[rel].read_bytes()).decode("ascii")})
+    stale = sorted(set(diff.get("deleted", [])))
+    if delete:
+        changes += [{"#": "deleted", "path": rel, "is_directory": False} for rel in stale]
+    elif stale:
+        print("kept on device (not in project, use --delete): %s" % ", ".join(stale))
+    print("sending %d change(s): %s" % (len(changes), ", ".join("%s %s" % (c["#"], c["path"]) for c in changes) or "none, reload only"))
+    return client.call_elyx("elyx_changes", {"plugin_id": pid, "changes": changes})
 
 
 def opt(args, name, default=None):
@@ -144,6 +170,9 @@ def main(argv):
     port = int(opt(args, "--port", "42690"))
     timeout = float(opt(args, "--timeout", "30"))
     forced_id = opt(args, "--id")
+    delete = "--delete" in args
+    if delete:
+        args.remove("--delete")
     if not args:
         print(__doc__)
         return 2
@@ -177,7 +206,7 @@ def main(argv):
             if not pid:
                 print("cannot find plugin id in metainfo; pass --id")
                 return 1
-            res = client.call_elyx("elyx_changes", {"plugin_id": pid, "changes": project_changes(root)})
+            res = elyx_push(client, root, pid, delete)
         else:
             print(__doc__)
             return 2

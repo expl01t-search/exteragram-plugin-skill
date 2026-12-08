@@ -13,7 +13,7 @@
       "name": "exteragram-plugin",
       "source": "./",
       "description": "Write, fix, review, speed up, port, package and publish exteraGram (Android Telegram client) Python plugins.",
-      "version": "1.3.0",
+      "version": "1.4.0",
       "license": "MIT",
       "keywords": ["exteragram", "telegram", "plugins", "python", "elyx"]
     }

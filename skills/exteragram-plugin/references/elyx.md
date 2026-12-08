@@ -121,6 +121,7 @@ dev server (`elyx_changes`); see `dev-workflow.md`.
 | No BasePlugin subclass | class defined conditionally / in another module only |
 | `from elyx import strings/assets` fails | path missing, empty, invalid YAML/JSON |
 | Translation shows key | key missing in locale and `en` |
-| Settings page doesn't update | need `reload_settings=True` |
+| Settings page doesn't update after a write from a menu item, hook or `on_click` | pass `reload_settings=True` (a row's own `on_change` refreshes the page by itself) |
+| New file pushed with live reload turns into an empty folder | it was sent as `modified`; send new files as `created` (see `dev-workflow.md`) |
 | Wheel not updated | same wheel filename; bump the version in the filename |
 | Works via live reload, not from archive | files excluded from build / wrong archive root |

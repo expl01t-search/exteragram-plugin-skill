@@ -3,7 +3,7 @@ name: exteragram-plugin
 description: Write, fix, review, speed up, port, package and publish exteraGram (Android Telegram client) Python plugins, both single-file .plugin files and multi-file Elyx (.elyx/.eaf) archives. Covers the plugin SDK (base_plugin, client_utils, android_utils, hook_utils, ui.settings, ui.alert, ui.bulletin, file_utils, intents, log_utils, extera_utils.classes, elyx), Telegram request/update/send-message hooks, Xposed method hooks, partial hooks, MVEL hook filters, Java class proxies, settings screens, menu items, multi-account, dev server/ADB live reload and plugin repositories. Use whenever the user mentions exteraGram / Extera plugins, .plugin or .elyx files, BasePlugin, "плагин для экстераграма", Telegram client plugin hooks, or asks to write, port, fix, improve or review such a plugin.
 license: MIT
 metadata:
-  version: "1.3.0"
+  version: "1.4.0"
 ---
 
 # exteraGram plugin development
@@ -11,6 +11,24 @@ metadata:
 exteraGram plugins are Python 3.11 code that runs inside the Android app on
 exteraGram's fork of Chaquopy, with Xposed-style hooking. Plugin code talks
 directly to Telegram's Java classes (`org.telegram.*`) and Android (`android.*`).
+
+## Step 0: use the current version of this skill
+
+The skill updates itself from its GitHub repository. Once per task, before you
+open any reference, run (`python3` where `python` is missing):
+
+```
+python <this skill's folder>/scripts/self_update.py
+```
+
+It prints one line and never fails. `skill UPDATED ...` means files in this
+folder changed: read this SKILL.md again before going on. `up to date` and
+`update available` mean go on with what you have. If it printed
+`update skipped: ...` or could not run, and you can fetch URLs, compare
+`metadata.version` with
+https://raw.githubusercontent.com/expl01t-search/exteragram-plugin-skill/main/skills/exteragram-plugin/SKILL.md;
+when that one is newer, follow it and read references from the same place
+(`.../references/<name>.md`). `EXTERAGRAM_SKILL_AUTO_UPDATE=0` turns updates off.
 
 Official docs: https://plugins.exteragram.app/docs
 SDK builds and `.pyi` stubs: https://github.com/exteraSquad/plugins-pysdk-builds/releases
@@ -20,15 +38,17 @@ SDK builds and `.pyi` stubs: https://github.com/exteraSquad/plugins-pysdk-builds
 | Thing | Value |
 |---|---|
 | Python on device | 3.11 (bytecode must be built with 3.11) |
-| Current SDK | `1.4.6.5` (beta, Nov 2026); `1.4.6.4` stable |
-| Practical min app | exteraGram `12.5.1+` (older → SDK safe mode, plugins refuse to load) |
+| Current SDK | `1.4.6.5`, the SDK inside exteraGram 13.2.2 |
+| Target app | exteraGram `13.2.2`: class indexes, templates and defaults are built against it |
+| Oldest app with plugins | exteraGram `12.5.1` (older → SDK safe mode, plugins refuse to load) |
 | `account=` params, `self.client()` | SDK `>=1.4.5.0` |
 | Partial hooks (`hook_call_site` …) | SDK `>=1.4.6.4` + app with exteraHook 1.0 |
 | `IntentsManager` | app `12.6.4` (versionCode 66999)+ |
 | Proxy `custom_name=` | app versionCode `>=66690` |
 
 Always declare the oldest `__app_version__` / `__sdk_version__` you actually
-tested the used APIs on. Never invent API names: if unsure, check
+tested the used APIs on. The default is `__app_version__ = ">=13.2.2"`; lower it
+only when the plugin was checked on an older app. Never invent API names: if unsure, check
 `references/sdk-api.md` (from the official 1.4.6.5 stubs) or tell the user it
 needs verification on device. What to rely on, in which order, and what not to
 borrow from (Telethon, Pyrogram, Bot API, other clients): `references/sources.md`.
@@ -91,7 +111,7 @@ __description__ = "Rewrites .hello commands"
 __author__ = "@you"
 __version__ = "1.0.0"
 __icon__ = "exteraPlugins/1"
-__app_version__ = ">=12.5.1"
+__app_version__ = ">=13.2.2"
 __sdk_version__ = ">=1.4.5.0"
 __category__ = "tools"
 
@@ -130,17 +150,23 @@ Which reference to open for the task:
 
 ## Hard rules (violations = broken plugins)
 
-1. **Metadata is static.** Plain literal top-level constants (single-file) or
-   `metainfo.yml` (Elyx). `id`: 2 to 32 chars, never changes between versions.
-   Single-file: starts with a letter, then letters/digits/`_`/`-`. Elyx:
-   letters/digits/`_` only, no `-`. Use a letter first and no `-` so the id is valid
-   in both formats. Bump `version` every release.
+1. **Metadata is static.** Plain top-level `__key__ = "literal"` (or a list of
+   literals) in single-file plugins, `metainfo.yml` in Elyx. The loader reads it
+   with `ast` and silently drops computed or annotated values (a computed
+   `__id__`/`__name__` fails install). `id`: 2 to 32 chars, never changes
+   between versions. Single-file: starts with a letter, then
+   letters/digits/`_`/`-`, and must not be a Python module name (`json`,
+   `time`, `base_plugin`, `ui`, an installed PIP package…). Elyx: letters/digits/`_` only, no `-`. Use
+   a letter first and no `-` so the id is valid in both formats. Bump `version`
+   every release.
 2. **Event hooks must be registered** in `on_plugin_load`:
    `self.add_hook("TL_messages_setTyping")`, `self.add_on_send_message_hook()`.
    Implementing `pre_request_hook` alone does nothing.
-3. **Return a `HookResult` from every hook path.** `HookResult()` = untouched;
-   `MODIFY` + the right field (`request` / `response` / `update` / `updates` /
-   `params`); `CANCEL` stops it; `MODIFY_FINAL` stops other plugins.
+3. **Return a `HookResult` from every hook path.** `HookResult()` = untouched
+   (the engine treats `None` the same, but write it out); `MODIFY` + the right
+   field (`request` / `response` / `update` / `updates` / `params`); `CANCEL`
+   stops it (not in `post_request_hook`, which ignores it); `MODIFY_FINAL`
+   stops other plugins.
 4. **Use the hook's `account`.** Inside hooks call `self.client(account)` or pass
    `account=` to `client_utils` helpers. Otherwise you act on whatever account
    is on screen.
@@ -149,9 +175,11 @@ Which reference to open for the task:
 6. **Clean up in `on_plugin_unload`.** Hooks, menu items, logger handlers are
    removed by the host; your threads, timers, observers
    (`NotificationCenter.addObserver`), receivers, `FilesController` handlers
-   registered directly, and UI you mutated are yours to remove. Use generation counters
-   or `self.stop_event` / `self.register_cleanup(fn)` so delayed callbacks become
-   no-ops after unload.
+   registered directly, and UI you mutated are yours to remove. Callbacks queued
+   with `run_on_ui_thread` / `run_on_queue` / `send_request` are dropped by the
+   SDK on unload; raw Java `Runnable`s, `Handler`s and timers are not, so guard
+   them with `self.stop_event`, `self.register_cleanup(fn)` or a generation
+   counter.
 7. **Reflection may fail.** `get_method` / `get_field` / `find_class` return
    `None` on a different app build. Check the result, fall back to doing less,
    and log the failure once.
