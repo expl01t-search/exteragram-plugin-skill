@@ -1,0 +1,49 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="480" viewBox="0 0 1000 480" role="img" aria-label="Как это устроено: запрос → SKILL.md (правила и маршрутизация) → 17 справочников и индексы 41 класса, шаблоны .plugin и Elyx → код → check_plugin.py; при ошибках обратно к коду, если чисто → build_elyx.py → build_index.py (каталог)">
+<title>Как это устроено: запрос → SKILL.md (правила и маршрутизация) → 17 справочников и индексы 41 класса, шаблоны .plugin и Elyx → код → check_plugin.py; при ошибках обратно к коду, если чисто → build_elyx.py → build_index.py (каталог)</title>
+<style>.m{font-family:ui-monospace,'SF Mono','Cascadia Code',Consolas,'DejaVu Sans Mono',monospace}.s{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Inter,Roboto,'Helvetica Neue',Arial,sans-serif}.b{font-weight:700}@media (prefers-reduced-motion:reduce){*{animation:none!important}}@keyframes ants{to{stroke-dashoffset:-22}}.ants{animation:ants 2.2s linear infinite}@keyframes k0{0%{transform:translate(0px,0px);opacity:0}1.875%{transform:translate(0px,0px);opacity:1}7.187%{transform:translate(0px,0px);animation-timing-function:cubic-bezier(.3,.7,.2,1)}9.375%{transform:translate(0px,50px)}14.688%{transform:translate(0px,50px);animation-timing-function:cubic-bezier(.3,.7,.2,1)}16.875%{transform:translate(0px,100px)}22.188%{transform:translate(0px,100px);animation-timing-function:cubic-bezier(.3,.7,.2,1)}24.375%{transform:translate(42px,150px)}29.688%{transform:translate(42px,150px);animation-timing-function:cubic-bezier(.3,.7,.2,1)}31.875%{transform:translate(0px,200px)}37.188%{transform:translate(0px,200px);animation-timing-function:cubic-bezier(.3,.7,.2,1)}39.375%{transform:translate(0px,250px)}44.688%{transform:translate(0px,250px);animation-timing-function:cubic-bezier(.3,.7,.2,1)}46.875%{transform:translate(0px,200px)}52.188%{transform:translate(0px,200px);animation-timing-function:cubic-bezier(.3,.7,.2,1)}54.375%{transform:translate(0px,250px)}59.688%{transform:translate(0px,250px);animation-timing-function:cubic-bezier(.3,.7,.2,1)}61.875%{transform:translate(0px,300px)}67.188%{transform:translate(0px,300px);animation-timing-function:cubic-bezier(.3,.7,.2,1)}69.375%{transform:translate(0px,350px)}91.25%{opacity:1;transform:translate(0px,350px)}95.625%{opacity:0}100%{opacity:0;transform:translate(0px,350px)}}.k0{animation:k0 16s linear infinite;transform:translate(0px,350px)}@keyframes k1{0%{transform:translateY(0px);opacity:0}1.875%{transform:translateY(0px);opacity:1}7.187%{transform:translateY(0px);animation-timing-function:cubic-bezier(.3,.7,.2,1)}9.375%{transform:translateY(50px)}14.688%{transform:translateY(50px);animation-timing-function:cubic-bezier(.3,.7,.2,1)}16.875%{transform:translateY(100px)}22.188%{transform:translateY(100px);animation-timing-function:cubic-bezier(.3,.7,.2,1)}24.375%{transform:translateY(150px)}29.688%{transform:translateY(150px);animation-timing-function:cubic-bezier(.3,.7,.2,1)}31.875%{transform:translateY(200px)}37.188%{transform:translateY(200px);animation-timing-function:cubic-bezier(.3,.7,.2,1)}39.375%{transform:translateY(250px)}44.688%{transform:translateY(250px);animation-timing-function:cubic-bezier(.3,.7,.2,1)}46.875%{transform:translateY(200px)}52.188%{transform:translateY(200px);animation-timing-function:cubic-bezier(.3,.7,.2,1)}54.375%{transform:translateY(250px)}59.688%{transform:translateY(250px);animation-timing-function:cubic-bezier(.3,.7,.2,1)}61.875%{transform:translateY(300px)}67.188%{transform:translateY(300px);animation-timing-function:cubic-bezier(.3,.7,.2,1)}69.375%{transform:translateY(350px)}91.25%{opacity:1;transform:translateY(350px)}95.625%{opacity:0}100%{opacity:0;transform:translateY(350px)}}.k1{animation:k1 16s linear infinite;transform:translateY(350px)}</style>
+<defs></defs>
+<rect x=".75" y="14.75" width="998.5" height="464.5" rx="14" fill="#101118" stroke="#2B2D3D" stroke-width="1.5"/>
+<rect x="30" y="12" width="297.6" height="6" fill="#101118"/>
+<text x="42" y="21.5" class="m b" font-size="19" fill="#8C8FA8" textLength="273.6" lengthAdjust="spacingAndGlyphs">skills/exteragram-plugin</text>
+<rect x="775" y="12" width="195" height="6" fill="#101118"/>
+<text x="958" y="21.5" class="m" font-size="19" fill="#8C8FA8" textLength="171" lengthAdjust="spacingAndGlyphs" text-anchor="end">git log --graph</text>
+<g class="k1"><rect x="22" y="63" width="956" height="42" rx="9" fill="#C7B5FF" fill-opacity="0.1"/><rect x="888" y="71" width="74" height="26" rx="7" fill="#C7B5FF"/><text x="899" y="90" class="m b" font-size="18" fill="#15161E" textLength="43.2" lengthAdjust="spacingAndGlyphs">HEAD</text></g>
+<path d="M70 84V434" stroke="#C7B5FF" stroke-width="3" stroke-linecap="round" fill="none"/>
+<path d="M70 134C70 161.5 112 151.5 112 179.0V234C112 261.5 70 256.5 70 284" stroke="#9FCFFF" stroke-width="3" stroke-linecap="round" fill="none"/>
+<path class="ants" d="M80 330C118 330 118 330 118 309.0C118 288 118 288 84 288" stroke="#FF8E9E" stroke-width="2.4" stroke-dasharray="5 6" stroke-linecap="round" fill="none"/>
+<path d="M92 282l-8 6 8 6" stroke="#FF8E9E" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<g class="k0"><circle cx="70" cy="84" r="15" fill="#C7B5FF" fill-opacity=".22"/></g>
+<circle cx="70" cy="84" r="8" fill="#101118" stroke="#C7B5FF" stroke-width="3"/>
+<circle cx="70" cy="84" r="3.2" fill="#C7B5FF"/>
+<path d="M160 77.5l6.5 6.5l-6.5 6.5" fill="none" stroke="#F5A3C7" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="184" y="92" class="m b" font-size="24" fill="#E4E5EF" textLength="86.4" lengthAdjust="spacingAndGlyphs">запрос</text>
+<text x="404.8" y="92" class="m" font-size="22" fill="#8C8FA8" textLength="224.4" lengthAdjust="spacingAndGlyphs">что нужно сделать</text>
+<circle cx="70" cy="134" r="8" fill="#101118" stroke="#C7B5FF" stroke-width="3"/>
+<circle cx="70" cy="134" r="3.2" fill="#C7B5FF"/>
+<text x="160" y="142" class="m b" font-size="24" fill="#E4E5EF" textLength="115.2" lengthAdjust="spacingAndGlyphs">SKILL.md</text>
+<text x="404.8" y="142" class="m" font-size="22" fill="#8C8FA8" textLength="303.6" lengthAdjust="spacingAndGlyphs">правила и маршрутизация</text>
+<circle cx="70" cy="184" r="8" fill="#101118" stroke="#C7B5FF" stroke-width="3"/>
+<circle cx="70" cy="184" r="3.2" fill="#C7B5FF"/>
+<text x="160" y="192" class="m b" font-size="24" fill="#9FCFFF" textLength="158.4" lengthAdjust="spacingAndGlyphs">references/</text>
+<text x="404.8" y="192" class="m" font-size="22" fill="#8C8FA8" textLength="462" lengthAdjust="spacingAndGlyphs">17 справочников + индексы 41 класса</text>
+<circle cx="112" cy="234" r="8" fill="#101118" stroke="#9FCFFF" stroke-width="3"/>
+<circle cx="112" cy="234" r="3.2" fill="#9FCFFF"/>
+<text x="160" y="242" class="m b" font-size="24" fill="#9FCFFF" textLength="144" lengthAdjust="spacingAndGlyphs">templates/</text>
+<text x="404.8" y="242" class="m" font-size="22" fill="#8C8FA8" textLength="290.4" lengthAdjust="spacingAndGlyphs">шаблоны .plugin · Elyx</text>
+<circle cx="70" cy="284" r="8" fill="#101118" stroke="#C7B5FF" stroke-width="3"/>
+<circle cx="70" cy="284" r="3.2" fill="#C7B5FF"/>
+<text x="160" y="292" class="m b" font-size="24" fill="#E4E5EF" textLength="43.2" lengthAdjust="spacingAndGlyphs">код</text>
+<text x="404.8" y="292" class="m" font-size="22" fill="#8C8FA8" textLength="343.2" lengthAdjust="spacingAndGlyphs">по справочникам и шаблонам</text>
+<circle cx="70" cy="334" r="8" fill="#101118" stroke="#C7B5FF" stroke-width="3"/>
+<circle cx="70" cy="334" r="3.2" fill="#C7B5FF"/>
+<text x="160" y="342" class="m b" font-size="24" fill="#A3E9C4" textLength="216" lengthAdjust="spacingAndGlyphs">check_plugin.py</text>
+<text x="404.8" y="342" class="m b" font-size="22" fill="#FF8E9E" textLength="79.2" lengthAdjust="spacingAndGlyphs">ошибки</text><text x="497.2" y="342" class="m" font-size="22" fill="#8C8FA8" textLength="211.2" lengthAdjust="spacingAndGlyphs">↺ обратно к коду</text>
+<circle cx="70" cy="384" r="8" fill="#101118" stroke="#C7B5FF" stroke-width="3"/>
+<circle cx="70" cy="384" r="3.2" fill="#C7B5FF"/>
+<text x="160" y="392" class="m b" font-size="24" fill="#A3E9C4" textLength="187.2" lengthAdjust="spacingAndGlyphs">build_elyx.py</text>
+<text x="404.8" y="392" class="m b" font-size="22" fill="#8FE3B0" textLength="66" lengthAdjust="spacingAndGlyphs">чисто</text><text x="484" y="392" class="m" font-size="22" fill="#8C8FA8" textLength="184.8" lengthAdjust="spacingAndGlyphs">→ сборка .elyx</text>
+<circle cx="70" cy="434" r="8" fill="#101118" stroke="#C7B5FF" stroke-width="3"/>
+<circle cx="70" cy="434" r="3.2" fill="#C7B5FF"/>
+<text x="160" y="442" class="m b" font-size="24" fill="#A3E9C4" textLength="201.6" lengthAdjust="spacingAndGlyphs">build_index.py</text>
+<text x="404.8" y="442" class="m" font-size="22" fill="#8C8FA8" textLength="356.4" lengthAdjust="spacingAndGlyphs">каталог extera-plugins.json</text>
+</svg>

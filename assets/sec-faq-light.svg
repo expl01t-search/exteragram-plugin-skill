@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="70" viewBox="0 0 1000 70" role="img" aria-label="$ faq  # частые вопросы">
+<title>$ faq  # частые вопросы</title>
+<style>.m{font-family:ui-monospace,'SF Mono','Cascadia Code',Consolas,'DejaVu Sans Mono',monospace}.s{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Inter,Roboto,'Helvetica Neue',Arial,sans-serif}.b{font-weight:700}@media (prefers-reduced-motion:reduce){*{animation:none!important}}@keyframes pulse{0%,100%{opacity:.95}50%{opacity:.2}}.cur{animation:pulse 2.4s ease-in-out infinite}</style>
+<defs></defs>
+<rect x=".75" y=".75" width="998.5" height="58.5" rx="11" fill="#FCFBF8" stroke="#DCD8CD" stroke-width="1.5"/>
+<path d="M12 .75H62.4l16 29.25l-16 29.25H12a11.25 11.25 0 0 1-11.25-11.25V12A11.25 11.25 0 0 1 12 .75z" fill="#D2480F"/>
+<text x="22" y="38" class="m b" font-size="22" fill="#FFFFFF" textLength="26.4" lengthAdjust="spacingAndGlyphs">08</text>
+<path d="M102.4 23.5l6.5 6.5l-6.5 6.5" fill="none" stroke="#D2480F" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="126.4" y="38" class="m b" font-size="22" fill="#23242E" textLength="39.6" lengthAdjust="spacingAndGlyphs">faq</text><text x="192.4" y="38" class="m" font-size="22" fill="#767887" textLength="211.2" lengthAdjust="spacingAndGlyphs"># частые вопросы</text>
+<rect class="cur" x="416.8" y="17" width="12.2" height="26" rx="2" fill="#D2480F"/>
+</svg>
